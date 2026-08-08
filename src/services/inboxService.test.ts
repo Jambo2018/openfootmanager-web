@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import {
   clearOldMessages,
@@ -12,70 +13,65 @@ import {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: vi.fn(),
+}));
+
+vi.mock("../api/httpClient", () => ({
+  httpRequest: vi.fn(),
 }));
 
 const mockedInvoke = vi.mocked(invoke);
+const mockedIsTauri = vi.mocked(isTauri);
+const mockedHttpRequest = vi.mocked(httpRequest);
 
 describe("inboxService", () => {
   beforeEach(() => {
-    mockedInvoke.mockReset();
+    vi.clearAllMocks();
+    mockedIsTauri.mockReturnValue(true);
   });
 
-  it("marks a single message as read", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
+  it("uses same-origin message mutation endpoints in a browser", async () => {
+    mockedIsTauri.mockReturnValue(false);
+    mockedHttpRequest.mockResolvedValue([]);
 
-    await expect(markMessageRead("m1")).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("mark_message_read", {
-      messageId: "m1",
-    });
+    await markMessageRead("m/1");
+    await resolveMessageAction("m/1", "a/1", "o1");
+    await markAllMessagesRead();
+    await clearOldMessages();
+    await deleteMessage("m/1");
+    await deleteMessages(["m1", "m2"]);
+
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      1,
+      "/api/v1/messages/m%2F1/read",
+      { method: "PATCH" },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      2,
+      "/api/v1/messages/m%2F1/actions/a%2F1/resolve",
+      { method: "POST", body: JSON.stringify({ optionId: "o1" }) },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      3,
+      "/api/v1/messages/read-all",
+      { method: "POST" },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      4,
+      "/api/v1/messages/clear-old",
+      { method: "POST" },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      5,
+      "/api/v1/messages/m%2F1",
+      { method: "DELETE" },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      6,
+      "/api/v1/messages/delete",
+      { method: "POST", body: JSON.stringify({ messageIds: ["m1", "m2"] }) },
+    );
+    expect(mockedInvoke).not.toHaveBeenCalled();
   });
 
-  it("resolves a message action", async () => {
-    const response = { game: { manager: { id: "manager-1" } } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(resolveMessageAction("m1", "a1", "o1")).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("resolve_message_action", {
-      messageId: "m1",
-      actionId: "a1",
-      optionId: "o1",
-    });
-  });
-
-  it("marks all messages as read", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(markAllMessagesRead()).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("mark_all_messages_read");
-  });
-
-  it("clears old messages", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(clearOldMessages()).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("clear_old_messages");
-  });
-
-  it("deletes a single message", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(deleteMessage("m1")).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("delete_message", {
-      messageId: "m1",
-    });
-  });
-
-  it("deletes multiple messages", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(deleteMessages(["m1", "m2"])).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("delete_messages", {
-      messageIds: ["m1", "m2"],
-    });
-  });
 });

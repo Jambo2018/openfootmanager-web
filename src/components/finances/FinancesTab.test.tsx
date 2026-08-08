@@ -11,6 +11,7 @@ import FinancesTab from "./FinancesTab";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("react-i18next", async () => {
@@ -530,6 +531,13 @@ describe("FinancesTab facilities", () => {
             overall_status: "critical",
             marketing_campaign_cooldown_days_remaining: 0,
           },
+          previews: {
+            sponsor_pitch: {
+              sponsor_name: "Summit Capital",
+              weekly_amount: 85000,
+              duration_weeks: 12,
+            },
+          },
         });
       }
 
@@ -552,6 +560,12 @@ describe("FinancesTab facilities", () => {
       <FinancesTab gameState={initialState} onGameUpdate={onGameUpdate} />,
     );
 
+    await waitFor(() => {
+      expect(mockedInvoke).toHaveBeenCalledWith("get_finance_snapshot", {
+        teamId: "team-1",
+      });
+      expect(screen.getByRole("button", { name: "Pitch Sponsor" })).toBeEnabled();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Pitch Sponsor" }));
 
     await waitFor(() => {
@@ -560,8 +574,8 @@ describe("FinancesTab facilities", () => {
 
     expect(onGameUpdate).toHaveBeenCalledWith(updatedState);
     expect(
-      screen.getByText("Summit Capital will pay €85,000 for 12 weeks"),
-    ).toBeInTheDocument();
+      screen.getAllByText("Summit Capital will pay €85,000 for 12 weeks"),
+    ).not.toHaveLength(0);
   });
 
   it("launches a marketing campaign for a pressured club and publishes the updated state", async () => {
@@ -596,6 +610,14 @@ describe("FinancesTab facilities", () => {
             overall_status: "critical",
             marketing_campaign_cooldown_days_remaining: 0,
           },
+          previews: {
+            marketing_campaign: {
+              gross_revenue: 150000,
+              campaign_cost: 37500,
+              net_income: 112500,
+              cooldown_days: 28,
+            },
+          },
         });
       }
 
@@ -619,6 +641,12 @@ describe("FinancesTab facilities", () => {
       <FinancesTab gameState={initialState} onGameUpdate={onGameUpdate} />,
     );
 
+    await waitFor(() => {
+      expect(mockedInvoke).toHaveBeenCalledWith("get_finance_snapshot", {
+        teamId: "team-1",
+      });
+      expect(screen.getByRole("button", { name: "Launch Campaign" })).toBeEnabled();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Launch Campaign" }));
 
     await waitFor(() => {
@@ -627,12 +655,12 @@ describe("FinancesTab facilities", () => {
 
     expect(onGameUpdate).toHaveBeenCalledWith(updatedState);
     expect(
-      screen.getByText(
+      screen.getAllByText(
         (_, node) =>
           node?.textContent ===
           "Campaign netted €112,500 after €37,500 in spend (€150,000 gross). Cooldown: 28 days",
       ),
-    ).toBeInTheDocument();
+    ).not.toHaveLength(0);
   });
 
   it("renders recovery previews from the backend finance snapshot", async () => {

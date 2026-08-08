@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import {
   formatExactMoney,
   getContractRiskLevel,
@@ -22,11 +21,21 @@ import { Button, Select } from "../ui";
 import { getRoleOptions } from "../../lib/playerRoles";
 import { getDeployedPosition } from "../squad/SquadTab.helpers";
 import { setPlayerRole as setPlayerRoleService } from "../../services/squadService";
+import {
+  delegateRenewals,
+  previewRenewalFinancialImpact,
+  proposeRenewal,
+} from "../../services/renewalService";
 import type { PlayerRole } from "../../store/types";
 import FreeAgentContractModal from "../transfers/FreeAgentContractModal";
 import TransferBidModal from "../transfers/TransferBidModal";
 import { useFreeAgentContractFlow } from "../transfers/useFreeAgentContractFlow";
 import { useTransferBidFlow } from "../transfers/useTransferBidFlow";
+import { sendScout } from "../../services/scoutingService";
+import {
+  fetchPlayerMatchHistory,
+  fetchPlayerStatsOverview,
+} from "../../services/statsService";
 import PlayerProfileActionsMenu from "./PlayerProfileActionsMenu";
 import {
   buildPlayerAdvancedStats,
@@ -53,7 +62,6 @@ import PlayerProfileRenewalModal from "./PlayerProfileRenewalModal";
 import PlayerProfileSeasonStatsCard from "./PlayerProfileSeasonStatsCard";
 import {
   type DelegatedRenewalCaseData,
-  type DelegatedRenewalResponseData,
   type NegotiationFeedbackData,
   getRenewalStatusClassName,
   getRenewalStatusMessage,
@@ -366,12 +374,9 @@ export default function PlayerProfile({
 
     const loadProjection = async (): Promise<void> => {
       try {
-        const result = await invoke<RenewalProjectionData>(
-          "preview_renewal_financial_impact",
-          {
-            playerId: player.id,
-            weeklyWage: renewalOfferedWage,
-          },
+        const result = await previewRenewalFinancialImpact(
+          player.id,
+          renewalOfferedWage,
         );
 
         if (!cancelled) {
@@ -398,12 +403,7 @@ export default function PlayerProfile({
 
     const loadAdvancedStats = async (): Promise<void> => {
       try {
-        const result = await invoke<PlayerAdvancedStatsSummary>(
-          "get_player_stats_overview",
-          {
-            playerId: player.id,
-          },
-        );
+        const result = await fetchPlayerStatsOverview(player.id);
 
         if (
           !cancelled &&
@@ -447,13 +447,7 @@ export default function PlayerProfile({
 
     const loadRecentMatches = async (): Promise<void> => {
       try {
-        const result = await invoke<PlayerRecentMatchEntry[]>(
-          "get_player_match_history",
-          {
-            playerId: player.id,
-            limit: 5,
-          },
-        );
+        const result = await fetchPlayerMatchHistory(player.id, 5);
 
         if (!cancelled) {
           setRecentMatches((current) => {
@@ -495,11 +489,11 @@ export default function PlayerProfile({
     setRenewalCooledOff(false);
 
     try {
-      const result = await invoke<RenewalResponseData>("propose_renewal", {
-        playerId: player.id,
-        weeklyWage: renewalOfferedWage,
-        contractYears: renewalOfferedYears,
-      });
+      const result = await proposeRenewal(
+        player.id,
+        renewalOfferedWage,
+        renewalOfferedYears,
+      );
 
       onGameUpdate?.(result.game);
       setRenewalStatus(result.outcome);
@@ -554,14 +548,7 @@ export default function PlayerProfile({
     setRenewalCooledOff(false);
 
     try {
-      const result = await invoke<DelegatedRenewalResponseData>(
-        "delegate_renewals",
-        {
-          playerIds: [player.id],
-          maxWageIncreasePct: 35,
-          maxContractYears: 3,
-        },
-      );
+      const result = await delegateRenewals([player.id], 35, 3);
 
       onGameUpdate?.(result.game);
       const delegatedCase: DelegatedRenewalCaseData | undefined =
@@ -770,10 +757,7 @@ export default function PlayerProfile({
             setScoutError(null);
 
             try {
-              const updated = await invoke<GameStateData>("send_scout", {
-                scoutId: availableScout.id,
-                playerId: player.id,
-              });
+              const updated = await sendScout(availableScout.id, player.id);
               onGameUpdate(updated);
               setScoutStatus("sent");
             } catch (err) {

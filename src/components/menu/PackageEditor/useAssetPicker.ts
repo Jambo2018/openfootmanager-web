@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
 import { useAssetDataUrl, evictAssetDataUrl } from "../../../hooks/useAssetDataUrl";
+import { chooseBrowserFile, uploadEditorAsset } from "../../../services/editorService";
 
-const IMAGE_FILTERS = [
-  { name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] },
-];
+const IMAGE_ACCEPT = ".png,.jpg,.jpeg,.gif,.webp,.svg";
 
 interface UseAssetPickerOptions {
   /** The entity's current asset path, relative to the package root, or null. */
@@ -44,13 +41,9 @@ export function useAssetPicker(options: UseAssetPickerOptions) {
     // so a rejection from `open()` would otherwise escape as an unhandled
     // rejection instead of reaching the required `onError`.
     try {
-      const selected = await open({ multiple: false, filters: IMAGE_FILTERS });
-      if (!selected || Array.isArray(selected)) return;
-      const copied = await invoke<string>("copy_package_asset", {
-        dir: projectDir,
-        entityId: entityId(),
-        srcPath: selected,
-      });
+      const selected = await chooseBrowserFile(IMAGE_ACCEPT);
+      if (!selected) return;
+      const copied = await uploadEditorAsset(projectDir, entityId(), selected);
       // The path is reused for an entity, so drop any cached data URL before
       // pointing the preview at the freshly written file, then bump the refresh
       // key so it re-reads even when the path is unchanged.

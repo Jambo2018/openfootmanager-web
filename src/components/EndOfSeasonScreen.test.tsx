@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { invoke } from "@tauri-apps/api/core";
 import { describe, expect, it, vi } from "vitest";
 
 import type { GameStateData, SeasonAwardsData } from "../store/gameStore";
 import EndOfSeasonScreen from "./EndOfSeasonScreen";
+import { advanceToNextSeason } from "../services/seasonService";
 
 const setShowFiredModal = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
+vi.mock("../services/seasonService", () => ({
+  advanceToNextSeason: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -212,7 +212,7 @@ function createGameState(): GameStateData {
 
 describe("EndOfSeasonScreen", () => {
   it("shows the awards ceremony after advancing to the next season", async () => {
-    vi.mocked(invoke).mockResolvedValue({
+    vi.mocked(advanceToNextSeason).mockResolvedValue({
       game: createGameState(),
       summary: {
         season: 6,

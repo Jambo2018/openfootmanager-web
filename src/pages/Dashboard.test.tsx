@@ -4,10 +4,15 @@ import type { GameStateData } from "../store/gameStore";
 import { applyExtraTranslations } from "../lib/extraTranslations";
 import Dashboard from "./Dashboard";
 
-const { listenMock, registeredEventHandlers } = vi.hoisted(() => {
+const { getCurrentWindowMock, isTauriMock, listenMock, registeredEventHandlers } = vi.hoisted(() => {
   const handlers = new Map<string, (...args: unknown[]) => unknown>();
 
   return {
+    getCurrentWindowMock: vi.fn(() => ({
+      onCloseRequested: vi.fn(() => Promise.resolve(() => {})),
+      destroy: vi.fn(),
+    })),
+    isTauriMock: vi.fn(() => true),
     listenMock: vi.fn((event: string, handler: (...args: unknown[]) => unknown) => {
       handlers.set(event, handler);
       return Promise.resolve(vi.fn());
@@ -184,13 +189,11 @@ vi.mock("react-router-dom", () => ({
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
+  isTauri: isTauriMock,
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: () => ({
-    onCloseRequested: vi.fn(() => Promise.resolve(() => {})),
-    destroy: vi.fn(),
-  }),
+  getCurrentWindow: getCurrentWindowMock,
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -336,6 +339,8 @@ describe("Dashboard", () => {
   beforeEach(() => {
     registeredEventHandlers.clear();
     listenMock.mockClear();
+    getCurrentWindowMock.mockClear();
+    isTauriMock.mockReturnValue(true);
     invokeMock.mockReset();
     setGameStateMock.mockReset();
     clearGameMock.mockReset();
@@ -379,6 +384,15 @@ describe("Dashboard", () => {
     expect(screen.getByText("Header Managers")).toBeInTheDocument();
   });
 
+  it("does not register desktop listeners in a browser", () => {
+    isTauriMock.mockReturnValue(false);
+
+    render(<Dashboard />);
+
+    expect(listenMock).not.toHaveBeenCalled();
+    expect(getCurrentWindowMock).not.toHaveBeenCalled();
+  });
+
   it("loads game state when the active save id fetch fails", async () => {
     invokeMock.mockImplementation(async (command: string) => {
       if (command === "get_active_game") {
@@ -402,11 +416,9 @@ describe("Dashboard", () => {
     expect(clearGameMock).not.toHaveBeenCalled();
   });
 
-  it("clears a stale active save id when a later refresh cannot load it", async () => {
+  it("uses the active save id to scope browser onboarding state", async () => {
     const saveStorageKey = "ofm-onboarding-visited-tabs:save:save-1";
-    const legacyStorageKey = `ofm-onboarding-visited-tabs:legacy:${gameState.manager.id}:${gameState.clock.start_date}`;
-    const getItemSpy = vi.spyOn(Storage.prototype, "getItem");
-    let saveIdRequestCount = 0;
+    const getItemSpy = vi.spyOn(window.localStorage, "getItem");
 
     invokeMock.mockImplementation(async (command: string) => {
       if (command === "get_active_game") {
@@ -414,12 +426,7 @@ describe("Dashboard", () => {
       }
 
       if (command === "get_active_save_id") {
-        saveIdRequestCount += 1;
-        if (saveIdRequestCount === 1) {
-          return "save-1";
-        }
-
-        throw new Error("save id unavailable");
+        return "save-1";
       }
 
       return null;
@@ -429,16 +436,6 @@ describe("Dashboard", () => {
 
     await waitFor(() => {
       expect(getItemSpy).toHaveBeenCalledWith(saveStorageKey);
-    });
-
-    getItemSpy.mockClear();
-    const gameStateChangedHandler = registeredEventHandlers.get("game-state-changed");
-    expect(gameStateChangedHandler).toBeTypeOf("function");
-
-    await gameStateChangedHandler?.();
-
-    await waitFor(() => {
-      expect(getItemSpy).toHaveBeenCalledWith(legacyStorageKey);
     });
 
     getItemSpy.mockRestore();

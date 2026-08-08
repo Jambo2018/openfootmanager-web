@@ -30,6 +30,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 const mockedInvoke = vi.mocked(invoke);

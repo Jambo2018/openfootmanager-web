@@ -1,6 +1,6 @@
 # OpenFoot Manager — Documentation Index
 
-This directory contains the technical documentation for OpenFoot Manager, a desktop football management simulation built with Tauri (Rust) and React (TypeScript).
+This directory contains the technical documentation for OpenFoot Manager, a Rust and React football management simulation that can run as a same-origin Web application in one Docker container while retaining its desktop compatibility entry point.
 
 ---
 
@@ -25,6 +25,26 @@ Player-facing gameplay guide. Walks through creating a new game (manager profile
 ### [ARCHITECTURE.md](ARCHITECTURE.md)
 
 Project structure and architectural overview. Covers the technology stack, crate dependency graph (`domain` → `engine` → `ofm_core` → Tauri), state management on both backend (Mutex-based) and frontend (Zustand stores), the full Tauri command interface (IPC), data flow diagrams for new-game and daily-turn processing, frontend routing and component architecture (Dashboard tabs, match day stages), and key architectural decisions such as engine isolation, backward-compatible serialization, and the `PlayerSnap` borrow-checker pattern.
+
+### [FASTIFY_WEB_MIGRATION_ASSESSMENT.md](FASTIFY_WEB_MIGRATION_ASSESSMENT.md)
+
+Risk and feasibility assessment for converting the current Tauri desktop application into a browser-based, frontend/backend-separated system with Fastify as the public API layer. Compares hybrid Rust/Fastify and full TypeScript rewrite options, defines the recommended target architecture, records the verified migration baseline, and provides environment, phased delivery, security, persistence, and release-gate requirements.
+
+### [RUST_WEB_DOCKER_MIGRATION_PLAN.md](RUST_WEB_DOCKER_MIGRATION_PLAN.md)
+
+Implementation plan for the selected single-container Web architecture: React static assets and a Rust/Axum API in one Docker image, with existing SQLite persistence mounted under `/data`. Defines scope, code boundaries, migration phases, testing gates, Docker delivery, deployment, and rollback.
+
+### [RUST_WEB_MIGRATION_STATUS.md](RUST_WEB_MIGRATION_STATUS.md)
+
+Authoritative completion report for the Rust Web migration, including the resulting architecture, verified capabilities, quality gates, Docker evidence, and remaining deployment-environment responsibilities.
+
+### [RUST_WEB_COMMAND_MIGRATION_MATRIX.md](RUST_WEB_COMMAND_MIGRATION_MATRIX.md)
+
+Exact inventory of all 123 registered desktop commands and their completed same-origin HTTP, controlled-file-response, or browser-local equivalents.
+
+### [WEB_DOCKER_DEPLOYMENT.md](WEB_DOCKER_DEPLOYMENT.md)
+
+Operational guide for building and running the single Docker image, including `/data` ownership, health checks, optional reverse proxy, backups, upgrades, and rollback.
 
 ### [MATCH_SIMULATION.md](MATCH_SIMULATION.md)
 

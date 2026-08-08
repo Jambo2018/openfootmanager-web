@@ -17,6 +17,7 @@ function hasAnnualWage(text: string, amount: string): boolean {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("react-i18next", () => ({

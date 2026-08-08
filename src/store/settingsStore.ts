@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { invoke } from "@tauri-apps/api/core";
 
 export interface AppSettings {
   theme: "dark" | "light" | "system";
@@ -47,12 +46,37 @@ const DEFAULT_CURRENCY: CurrencyDefinition = {
   exchange_rate: 1,
 };
 
+const BROWSER_SETTINGS_KEY = "ofm-settings";
+const BROWSER_SUPPORTED_CURRENCIES: CurrencyDefinition[] = [
+  DEFAULT_CURRENCY,
+  { code: "GBP", symbol: "£", exchange_rate: 0.86 },
+  { code: "USD", symbol: "$", exchange_rate: 1.08 },
+];
+
 function mergeWithDefaultSettings(settings: Partial<AppSettings> = {}): AppSettings {
   return { ...DEFAULT_SETTINGS, ...settings };
 }
 
 async function persistSettings(settings: AppSettings) {
-  await invoke("save_settings", { settings });
+  window.localStorage.setItem(BROWSER_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function loadBrowserSettings(): SettingsResponse {
+  const stored = window.localStorage.getItem(BROWSER_SETTINGS_KEY);
+  let settings: Partial<AppSettings> = {};
+  if (stored) {
+    const parsed: unknown = JSON.parse(stored);
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+      settings = parsed as Partial<AppSettings>;
+    }
+  }
+  const merged = mergeWithDefaultSettings(settings);
+  const supportedCurrencies = indexSupportedCurrencies(BROWSER_SUPPORTED_CURRENCIES);
+  return {
+    settings: merged,
+    currency: resolveCurrency(merged.currency, supportedCurrencies),
+    supported_currencies: BROWSER_SUPPORTED_CURRENCIES,
+  };
 }
 
 function indexSupportedCurrencies(
@@ -96,7 +120,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   loadSettings: async () => {
     try {
-      const response = await invoke<SettingsResponse>("get_settings");
+      const response = loadBrowserSettings();
       const settings = mergeWithDefaultSettings(response.settings);
       const supportedCurrencies = indexSupportedCurrencies(response.supported_currencies);
 

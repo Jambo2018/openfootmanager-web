@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 export const UNGROUPED_LEAGUE_ID = "__ungrouped";
 
@@ -69,5 +69,8 @@ export interface TeamsDirectory {
 export function fetchTeamsDirectory(
   query: TeamsDirectoryQuery,
 ): Promise<TeamsDirectory> {
-  return invoke<TeamsDirectory>("get_teams_directory", { query });
+  return httpRequest<TeamsDirectory>("/api/v1/teams/query", {
+    method: "POST",
+    body: JSON.stringify(query),
+  });
 }

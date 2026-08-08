@@ -1,5 +1,6 @@
 use ofm_core::game::Game;
-use ofm_core::player_events::{pick_response_band, ResponseBandWeights, ResponseOutcomeBand};
+use ofm_core::player_events::{ResponseBandWeights, ResponseOutcomeBand, pick_response_band};
+use ofm_core::state::StateManager;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 
@@ -182,17 +183,17 @@ fn build_team_talk_weights(
     }
 
     let action_key = team_talk_action_key(tone, context);
-    if let Some(memory) = player.morale_core.recent_treatment.as_ref() {
-        if memory.action_key == action_key {
-            let penalty = i32::from(memory.times_recently_used) * 2;
-            adjust_weight(&mut weights.strong_positive, -penalty);
-            adjust_weight(&mut weights.mild_positive, -penalty);
-            adjust_weight(&mut weights.neutral, i32::from(memory.times_recently_used));
-            adjust_weight(
-                &mut weights.mild_negative,
-                i32::from(memory.times_recently_used),
-            );
-        }
+    if let Some(memory) = player.morale_core.recent_treatment.as_ref()
+        && memory.action_key == action_key
+    {
+        let penalty = i32::from(memory.times_recently_used) * 2;
+        adjust_weight(&mut weights.strong_positive, -penalty);
+        adjust_weight(&mut weights.mild_positive, -penalty);
+        adjust_weight(&mut weights.neutral, i32::from(memory.times_recently_used));
+        adjust_weight(
+            &mut weights.mild_negative,
+            i32::from(memory.times_recently_used),
+        );
     }
 
     if team_talk_weight_total(&weights) == 0 {
@@ -355,4 +356,15 @@ pub fn apply_team_talk(
     }
 
     Ok(results)
+}
+
+pub fn apply_team_talk_to_state(
+    state: &StateManager,
+    tone: &str,
+    context: &str,
+) -> Result<Vec<serde_json::Value>, String> {
+    let seed = rand::rng().random::<u64>();
+    state
+        .update_game(|game| apply_team_talk(game, tone, context, seed))
+        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
 }

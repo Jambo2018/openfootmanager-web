@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { FixtureData, GameStateData } from "../../store/gameStore";
 import { getFixtureDisplayLabel } from "../../lib/helpers";
@@ -16,7 +15,12 @@ import {
   translatePositionAbbreviation,
 } from "../squad/SquadTab.helpers";
 import { PhaseBlueprintPanel } from "../tactics/PhaseBlueprintPanel";
-import { setPlayerRole, setTacticsPhase } from "../../services/squadService";
+import {
+  autoSelectSetPieces,
+  setPlayerRole,
+  setTacticsPhase,
+} from "../../services/squadService";
+import { applyLiveMatchCommand } from "../../services/liveMatchService";
 import { getRoleOptions } from "../../lib/playerRoles";
 import type { PlayerRole, TacticsPhaseSettings } from "../../store/types";
 import { PitchToken, Select, TeamLogo, ThemeToggle, type PitchFitTone } from "../ui";
@@ -241,8 +245,8 @@ export default function PreMatchSetup({
 
   const handleFormationChange = async (formation: string) => {
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { ChangeFormation: { side: userSide, formation } },
+      const snap = await applyLiveMatchCommand({
+        ChangeFormation: { side: userSide, formation },
       });
       onUpdateSnapshot(snap);
     } catch (err) {
@@ -252,8 +256,8 @@ export default function PreMatchSetup({
 
   const handlePlayStyleChange = async (playStyle: string) => {
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { ChangePlayStyle: { side: userSide, play_style: playStyle } },
+      const snap = await applyLiveMatchCommand({
+        ChangePlayStyle: { side: userSide, play_style: playStyle },
       });
       onUpdateSnapshot(snap);
     } catch (err) {
@@ -264,13 +268,11 @@ export default function PreMatchSetup({
   const handleSwap = async (benchPlayerId: string) => {
     if (!selectedStarterId) return;
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: {
-          PreMatchSwap: {
-            side: userSide,
-            player_off_id: selectedStarterId,
-            player_on_id: benchPlayerId,
-          },
+      const snap = await applyLiveMatchCommand({
+        PreMatchSwap: {
+          side: userSide,
+          player_off_id: selectedStarterId,
+          player_on_id: benchPlayerId,
         },
       });
       onUpdateSnapshot(snap);
@@ -290,8 +292,8 @@ export default function PreMatchSetup({
     const cmdKey = commandMap[role];
     if (!cmdKey) return;
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { [cmdKey]: { side: userSide, player_id: playerId } },
+      const snap = await applyLiveMatchCommand({
+        [cmdKey]: { side: userSide, player_id: playerId },
       });
       onUpdateSnapshot(snap);
     } catch (err) {
@@ -331,13 +333,11 @@ export default function PreMatchSetup({
 
       let snap: MatchSnapshot | null = null;
       for (let i = 0; i < Math.min(toAdd.length, toRemove.length); i++) {
-        snap = await invoke<MatchSnapshot>("apply_match_command", {
-          command: {
-            PreMatchSwap: {
-              side: userSide,
-              player_off_id: toRemove[i],
-              player_on_id: toAdd[i],
-            },
+        snap = await applyLiveMatchCommand({
+          PreMatchSwap: {
+            side: userSide,
+            player_off_id: toRemove[i],
+            player_on_id: toAdd[i],
           },
         });
       }
@@ -353,12 +353,7 @@ export default function PreMatchSetup({
   const handleAutoSelectSetPieces = async () => {
     try {
       const ids = userTeam.players.map((p) => p.id);
-      const result = await invoke<{
-        captain: string | null;
-        penalty_taker: string | null;
-        free_kick_taker: string | null;
-        corner_taker: string | null;
-      }>("auto_select_set_pieces", { playerIds: ids });
+      const result = await autoSelectSetPieces(ids);
       if (result.captain) await handleSetPieceTaker("captain", result.captain);
       if (result.penalty_taker) await handleSetPieceTaker("penalty", result.penalty_taker);
       if (result.free_kick_taker) await handleSetPieceTaker("freekick", result.free_kick_taker);

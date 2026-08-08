@@ -1,11 +1,9 @@
-use std::sync::Arc;
 use log::info;
+use std::sync::Arc;
 use tauri::State;
 
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
-
-use crate::commands::util::{mutate_active_game, user_team_id, user_team_mut};
 
 #[tauri::command]
 pub fn hire_staff(state: State<'_, Arc<StateManager>>, staff_id: String) -> Result<Game, String> {
@@ -14,41 +12,7 @@ pub fn hire_staff(state: State<'_, Arc<StateManager>>, staff_id: String) -> Resu
 
 pub fn hire_staff_internal(state: &StateManager, staff_id: &str) -> Result<Game, String> {
     info!("[cmd] hire_staff: staff_id={}", staff_id);
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        // Read and validate before writing anything: mutate_active_game mutates
-        // the live game, so a write made before an error is returned would stick.
-        let staff_wage = {
-            let staff = game
-                .staff
-                .iter()
-                .find(|s| s.id == staff_id)
-                .ok_or("be.error.staffMemberNotFound".to_string())?;
-
-            if staff.team_id.is_some() {
-                return Err("be.error.staffMemberAlreadyEmployed".to_string());
-            }
-
-            staff.wage
-        };
-
-        // Deduct wage from team budget
-        let team = user_team_mut(game)?;
-        team.season_expenses += staff_wage as i64;
-
-        game.staff
-            .iter_mut()
-            .find(|s| s.id == staff_id)
-            .ok_or("be.error.staffMemberNotFound".to_string())?
-            .team_id = Some(team_id);
-
-        game.available_staff_market_last_activity_date =
-            Some(game.clock.current_date.format("%Y-%m-%d").to_string());
-        ofm_core::generator::process_available_staff_market(game);
-
-        Ok(())
-    })
+    ofm_app::staff::hire_staff(state, staff_id)
 }
 
 #[cfg(test)]
@@ -269,40 +233,14 @@ mod tests {
 }
 
 #[tauri::command]
-pub fn release_staff(state: State<'_, Arc<StateManager>>, staff_id: String) -> Result<Game, String> {
+pub fn release_staff(
+    state: State<'_, Arc<StateManager>>,
+    staff_id: String,
+) -> Result<Game, String> {
     release_staff_internal(&state, &staff_id)
 }
 
 pub fn release_staff_internal(state: &StateManager, staff_id: &str) -> Result<Game, String> {
     info!("[cmd] release_staff: staff_id={}", staff_id);
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        // Read and validate before writing anything: mutate_active_game mutates
-        // the live game, so a write made before an error is returned would stick.
-        let staff_wage = {
-            let staff = game
-                .staff
-                .iter()
-                .find(|s| s.id == staff_id)
-                .ok_or("be.error.staffMemberNotFound".to_string())?;
-
-            if staff.team_id.as_deref() != Some(&team_id) {
-                return Err("be.error.staffMemberNotInTeam".to_string());
-            }
-
-            staff.wage
-        };
-
-        let team = user_team_mut(game)?;
-        team.season_expenses = team.season_expenses.saturating_sub(staff_wage as i64);
-
-        game.staff
-            .iter_mut()
-            .find(|s| s.id == staff_id)
-            .ok_or("be.error.staffMemberNotFound".to_string())?
-            .team_id = None;
-
-        Ok(())
-    })
+    ofm_app::staff::release_staff(state, staff_id)
 }

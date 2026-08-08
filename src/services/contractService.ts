@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import type { GameStateData } from "../store/gameStore";
 
@@ -42,33 +42,34 @@ export async function setContractExitIntent(
     playerId: string,
     reason?: string,
 ): Promise<ContractExitIntentResponseData> {
-    return invoke<ContractExitIntentResponseData>("set_contract_exit_intent", {
-        playerId,
-        reason: reason ?? null,
-    });
+    return httpRequest<ContractExitIntentResponseData>(
+        `/api/v1/players/${encodeURIComponent(playerId)}/contract/exit-intent`,
+        { method: "PUT", body: JSON.stringify({ reason: reason ?? null }) },
+    );
 }
 
 export async function clearContractExitIntent(
     playerId: string,
 ): Promise<ContractExitIntentResponseData> {
-    return invoke<ContractExitIntentResponseData>("clear_contract_exit_intent", {
-        playerId,
-    });
+    return httpRequest<ContractExitIntentResponseData>(
+        `/api/v1/players/${encodeURIComponent(playerId)}/contract/exit-intent`,
+        { method: "DELETE" },
+    );
 }
 
 export async function previewContractTermination(
     playerId: string,
 ): Promise<ContractTerminationPreviewResponseData> {
-    return invoke<ContractTerminationPreviewResponseData>(
-        "preview_contract_termination",
-        { playerId },
+    return httpRequest<ContractTerminationPreviewResponseData>(
+        `/api/v1/players/${encodeURIComponent(playerId)}/contract/termination`,
     );
 }
 
 export async function terminateContractNow(
     playerId: string,
 ): Promise<ContractTerminationResponseData> {
-    return invoke<ContractTerminationResponseData>("terminate_contract_now", {
-        playerId,
-    });
+    return httpRequest<ContractTerminationResponseData>(
+        `/api/v1/players/${encodeURIComponent(playerId)}/contract/termination`,
+        { method: "POST" },
+    );
 }

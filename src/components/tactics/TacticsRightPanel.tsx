@@ -1,10 +1,10 @@
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { Award, ChevronDown, CircleDot, CornerDownRight, Crown, Footprints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { GameStateData, PlayerData, TeamMatchRolesData } from "../../store/gameStore";
 import type { TacticsPhaseSettings } from "../../store/types";
+import { setTeamMatchRoles } from "../../services/squadService";
 import SetPieceSelector from "../match/SetPieceSelector";
 import { PhaseBlueprintPanel } from "./PhaseBlueprintPanel";
 import {
@@ -48,9 +48,7 @@ export default function TacticsRightPanel({
 
   async function persistMatchRoles(nextRoles: TeamMatchRolesData): Promise<void> {
     try {
-      const updated = await invoke<GameStateData>("set_team_match_roles", {
-        matchRoles: nextRoles,
-      });
+      const updated = await setTeamMatchRoles(nextRoles);
       onGameUpdate(updated);
     } catch (error) {
       console.error("Failed to set team match roles:", error);

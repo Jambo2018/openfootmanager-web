@@ -1,34 +1,21 @@
 use domain::negotiation::NegotiationFeedback;
-use domain::player::{LoanOfferStatus, Position};
-use log::info;
 use std::sync::Arc;
 use tauri::State;
 
 use ofm_core::game::Game;
-use ofm_core::game::{YouthScoutingObjective, YouthScoutingRegion};
 use ofm_core::state::StateManager;
 use ofm_core::transfers::{
-    LoanOfferDecision, LoanOfferOutcome, TransferBidFinancialProjection,
-    TransferNegotiationDecision, TransferNegotiationOutcome,
+    LoanOfferDecision, TransferBidFinancialProjection, TransferNegotiationDecision,
 };
 
-use crate::commands::util::mutate_active_game;
-
+#[cfg(test)]
 const INVALID_YOUTH_SCOUTING_REGION_ERROR: &str = "be.error.transfers.invalidYouthScoutingRegion";
+#[cfg(test)]
 const INVALID_YOUTH_SCOUTING_OBJECTIVE_ERROR: &str =
     "be.error.transfers.invalidYouthScoutingObjective";
+#[cfg(test)]
 const INVALID_YOUTH_SCOUTING_TARGET_POSITION_ERROR: &str =
     "be.error.transfers.invalidYouthScoutingTargetPosition";
-const ERR_PLAYER_NOT_OWNED_BY_USER: &str = "be.error.transfers.playerNotOwnedByUser";
-const ERR_PLAYER_ALREADY_LOANED: &str = "be.error.transfers.playerAlreadyLoaned";
-
-fn player_has_active_or_pending_loan(player: &domain::player::Player) -> bool {
-    player.active_loan.is_some()
-        || player
-            .loan_offers
-            .iter()
-            .any(|offer| offer.status == LoanOfferStatus::PendingRegistration)
-}
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct TransferNegotiationCommandResponse {
@@ -56,6 +43,45 @@ pub struct LoanOfferCommandResponse {
     pub game: Game,
 }
 
+impl From<ofm_app::transfers::TransferNegotiationCommandResponse>
+    for TransferNegotiationCommandResponse
+{
+    fn from(response: ofm_app::transfers::TransferNegotiationCommandResponse) -> Self {
+        Self {
+            decision: response.decision,
+            suggested_fee: response.suggested_fee,
+            is_terminal: response.is_terminal,
+            registration_date: response.registration_date,
+            feedback: response.feedback,
+            game: response.game,
+        }
+    }
+}
+
+impl From<ofm_app::transfers::TransferBidFinancialProjectionCommandResponse>
+    for TransferBidFinancialProjectionCommandResponse
+{
+    fn from(response: ofm_app::transfers::TransferBidFinancialProjectionCommandResponse) -> Self {
+        Self {
+            projection: response.projection,
+        }
+    }
+}
+
+impl From<ofm_app::transfers::LoanOfferCommandResponse> for LoanOfferCommandResponse {
+    fn from(response: ofm_app::transfers::LoanOfferCommandResponse) -> Self {
+        Self {
+            decision: response.decision,
+            offer_id: response.offer_id,
+            suggested_wage_contribution_pct: response.suggested_wage_contribution_pct,
+            suggested_end_date: response.suggested_end_date,
+            suggested_buy_option_fee: response.suggested_buy_option_fee,
+            is_terminal: response.is_terminal,
+            game: response.game,
+        }
+    }
+}
+
 #[tauri::command]
 pub fn toggle_transfer_list(
     state: State<'_, Arc<StateManager>>,
@@ -68,15 +94,7 @@ pub fn toggle_transfer_list_internal(
     state: &StateManager,
     player_id: &str,
 ) -> Result<Game, String> {
-    info!("[cmd] toggle_transfer_list: player_id={}", player_id);
-    mutate_active_game(state, |game| {
-        if let Some(p) = game.players.iter_mut().find(|p| p.id == player_id) {
-            p.transfer_listed = !p.transfer_listed;
-            Ok(())
-        } else {
-            Err("be.error.playerNotFound".into())
-        }
-    })
+    ofm_app::transfers::toggle_transfer_list(state, player_id)
 }
 
 #[tauri::command]
@@ -88,30 +106,7 @@ pub fn toggle_loan_list(
 }
 
 pub fn toggle_loan_list_internal(state: &StateManager, player_id: &str) -> Result<Game, String> {
-    info!("[cmd] toggle_loan_list: player_id={}", player_id);
-    mutate_active_game(state, |game| {
-        let user_team_id = game
-            .manager
-            .team_id
-            .clone()
-            .ok_or_else(|| "be.error.noTeamAssigned".to_string())?;
-        let player = game
-            .players
-            .iter_mut()
-            .find(|player| player.id == player_id)
-            .ok_or_else(|| "be.error.playerNotFound".to_string())?;
-
-        if player.team_id.as_deref() != Some(user_team_id.as_str()) {
-            return Err(ERR_PLAYER_NOT_OWNED_BY_USER.to_string());
-        }
-
-        if player_has_active_or_pending_loan(player) {
-            return Err(ERR_PLAYER_ALREADY_LOANED.to_string());
-        }
-
-        player.loan_listed = !player.loan_listed;
-        Ok(())
-    })
+    ofm_app::transfers::toggle_loan_list(state, player_id)
 }
 
 #[tauri::command]
@@ -137,19 +132,7 @@ pub fn make_transfer_bid_internal(
     player_id: &str,
     fee: u64,
 ) -> Result<TransferNegotiationCommandResponse, String> {
-    info!(
-        "[cmd] make_transfer_bid: player_id={}, fee={}",
-        player_id, fee
-    );
-    // make_transfer_bid validates (window/player/funds) before executing; its
-    // only post-mutation error path (player-not-found in execute_transfer) is
-    // unreachable here, so in-place mutation is safe.
-    state
-        .update_game(|game| {
-            let result = ofm_core::transfers::make_transfer_bid(game, player_id, fee)?;
-            Ok(map_transfer_negotiation_response(result, game.clone()))
-        })
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+    ofm_app::transfers::make_transfer_bid(state, player_id, fee).map(Into::into)
 }
 
 #[tauri::command]
@@ -176,24 +159,14 @@ pub fn make_loan_offer_internal(
     wage_contribution_pct: u8,
     buy_option_fee: Option<u64>,
 ) -> Result<LoanOfferCommandResponse, String> {
-    info!(
-        "[cmd] make_loan_offer: player_id={}, end_date={}, wage_contribution_pct={}, buy_option_fee={:?}",
-        player_id, end_date, wage_contribution_pct, buy_option_fee
-    );
-    let mut game = state
-        .get_game(|g| g.clone())
-        .ok_or("be.error.noActiveGameSession".to_string())?;
-
-    let result = ofm_core::transfers::make_loan_offer(
-        &mut game,
+    ofm_app::transfers::make_loan_offer(
+        state,
         player_id,
         end_date,
         wage_contribution_pct,
         buy_option_fee,
-    )?;
-    state.set_game(game.clone());
-
-    Ok(map_loan_offer_response(result, game))
+    )
+    .map(Into::into)
 }
 
 #[tauri::command]
@@ -208,14 +181,7 @@ pub fn exercise_loan_buy_option_internal(
     state: &StateManager,
     player_id: &str,
 ) -> Result<Game, String> {
-    info!("[cmd] exercise_loan_buy_option: player_id={}", player_id);
-    let mut game = state
-        .get_game(|g| g.clone())
-        .ok_or("be.error.noActiveGameSession".to_string())?;
-
-    ofm_core::transfers::exercise_loan_buy_option(&mut game, player_id)?;
-    state.set_game(game.clone());
-    Ok(game)
+    ofm_app::transfers::exercise_loan_buy_option(state, player_id)
 }
 
 pub fn preview_transfer_bid_financial_impact_internal(
@@ -223,18 +189,7 @@ pub fn preview_transfer_bid_financial_impact_internal(
     player_id: &str,
     fee: u64,
 ) -> Result<TransferBidFinancialProjectionCommandResponse, String> {
-    info!(
-        "[cmd] preview_transfer_bid_financial_impact: player_id={}, fee={}",
-        player_id, fee
-    );
-
-    let projection = state
-        .get_game(|game| {
-            ofm_core::transfers::project_transfer_bid_financial_impact(game, player_id, fee)
-        })
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())??;
-
-    Ok(TransferBidFinancialProjectionCommandResponse { projection })
+    ofm_app::transfers::preview_transfer_bid_financial_impact(state, player_id, fee).map(Into::into)
 }
 
 #[tauri::command]
@@ -253,15 +208,7 @@ pub fn respond_to_offer_internal(
     offer_id: &str,
     accept: bool,
 ) -> Result<Game, String> {
-    info!(
-        "[cmd] respond_to_offer: player_id={}, offer_id={}, accept={}",
-        player_id, offer_id, accept
-    );
-    // Validates (player owned / offer pending) before mutating; the post-accept
-    // execute_transfer error is unreachable once the player is validated.
-    mutate_active_game(state, |game| {
-        ofm_core::transfers::respond_to_offer(game, player_id, offer_id, accept)
-    })
+    ofm_app::transfers::respond_to_offer(state, player_id, offer_id, accept)
 }
 
 #[tauri::command]
@@ -280,17 +227,7 @@ pub fn respond_to_loan_offer_internal(
     offer_id: &str,
     accept: bool,
 ) -> Result<Game, String> {
-    info!(
-        "[cmd] respond_to_loan_offer: player_id={}, offer_id={}, accept={}",
-        player_id, offer_id, accept
-    );
-    let mut game = state
-        .get_game(|g| g.clone())
-        .ok_or("be.error.noActiveGameSession".to_string())?;
-
-    ofm_core::transfers::respond_to_loan_offer(&mut game, player_id, offer_id, accept)?;
-    state.set_game(game.clone());
-    Ok(game)
+    ofm_app::transfers::respond_to_loan_offer(state, player_id, offer_id, accept)
 }
 
 #[tauri::command]
@@ -320,25 +257,15 @@ pub fn counter_loan_offer_internal(
     wage_contribution_pct: u8,
     buy_option_fee: Option<u64>,
 ) -> Result<LoanOfferCommandResponse, String> {
-    info!(
-        "[cmd] counter_loan_offer: player_id={}, offer_id={}, end_date={}, wage_contribution_pct={}, buy_option_fee={:?}",
-        player_id, offer_id, end_date, wage_contribution_pct, buy_option_fee
-    );
-    let mut game = state
-        .get_game(|g| g.clone())
-        .ok_or("be.error.noActiveGameSession".to_string())?;
-
-    let result = ofm_core::transfers::counter_loan_offer(
-        &mut game,
+    ofm_app::transfers::counter_loan_offer(
+        state,
         player_id,
         offer_id,
         end_date,
         wage_contribution_pct,
         buy_option_fee,
-    )?;
-    state.set_game(game.clone());
-
-    Ok(map_loan_offer_response(result, game))
+    )
+    .map(Into::into)
 }
 
 #[tauri::command]
@@ -357,44 +284,7 @@ pub fn counter_offer_internal(
     offer_id: &str,
     requested_fee: u64,
 ) -> Result<TransferNegotiationCommandResponse, String> {
-    info!(
-        "[cmd] counter_offer: player_id={}, offer_id={}, requested_fee={}",
-        player_id, offer_id, requested_fee
-    );
-    // Same shape as make_transfer_bid: full validation precedes mutation.
-    state
-        .update_game(|game| {
-            let result =
-                ofm_core::transfers::counter_offer(game, player_id, offer_id, requested_fee)?;
-            Ok(map_transfer_negotiation_response(result, game.clone()))
-        })
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
-}
-
-fn map_transfer_negotiation_response(
-    outcome: TransferNegotiationOutcome,
-    game: Game,
-) -> TransferNegotiationCommandResponse {
-    TransferNegotiationCommandResponse {
-        decision: outcome.decision,
-        suggested_fee: outcome.suggested_fee,
-        is_terminal: outcome.is_terminal,
-        registration_date: outcome.registration_date,
-        feedback: outcome.feedback,
-        game,
-    }
-}
-
-fn map_loan_offer_response(outcome: LoanOfferOutcome, game: Game) -> LoanOfferCommandResponse {
-    LoanOfferCommandResponse {
-        decision: outcome.decision,
-        offer_id: outcome.offer_id,
-        suggested_wage_contribution_pct: outcome.suggested_wage_contribution_pct,
-        suggested_end_date: outcome.suggested_end_date,
-        suggested_buy_option_fee: outcome.suggested_buy_option_fee,
-        is_terminal: outcome.is_terminal,
-        game,
-    }
+    ofm_app::transfers::counter_offer(state, player_id, offer_id, requested_fee).map(Into::into)
 }
 
 #[tauri::command]
@@ -403,13 +293,7 @@ pub fn send_scout(
     scout_id: String,
     player_id: String,
 ) -> Result<Game, String> {
-    info!(
-        "[cmd] send_scout: scout_id={}, player_id={}",
-        scout_id, player_id
-    );
-    mutate_active_game(&state, |game| {
-        ofm_core::scouting::send_scout(game, &scout_id, &player_id)
-    })
+    ofm_app::transfers::send_scout(&state, &scout_id, &player_id)
 }
 
 #[tauri::command]
@@ -420,23 +304,13 @@ pub fn start_youth_scouting(
     objective: Option<String>,
     target_position: Option<String>,
 ) -> Result<Game, String> {
-    info!(
-        "[cmd] start_youth_scouting: scout_id={}, region={:?}, objective={:?}, target_position={:?}",
-        scout_id, region, objective, target_position
-    );
-    let region = parse_youth_region(region.as_deref())?;
-    let objective = parse_youth_objective(objective.as_deref())?;
-    let target_position = parse_youth_target_position(target_position.as_deref())?;
-
-    mutate_active_game(&state, |game| {
-        ofm_core::scouting::start_youth_scouting(
-            game,
-            &scout_id,
-            region,
-            objective,
-            target_position,
-        )
-    })
+    ofm_app::transfers::start_youth_scouting(
+        &state,
+        &scout_id,
+        region.as_deref(),
+        objective.as_deref(),
+        target_position.as_deref(),
+    )
 }
 
 #[tauri::command]
@@ -444,13 +318,7 @@ pub fn cancel_youth_scouting(
     state: State<'_, Arc<StateManager>>,
     assignment_id: String,
 ) -> Result<Game, String> {
-    info!(
-        "[cmd] cancel_youth_scouting: assignment_id={}",
-        assignment_id
-    );
-    mutate_active_game(&state, |game| {
-        ofm_core::scouting::cancel_youth_scouting(game, &assignment_id)
-    })
+    ofm_app::transfers::cancel_youth_scouting(&state, &assignment_id)
 }
 
 #[tauri::command]
@@ -459,41 +327,26 @@ pub fn reassign_youth_scouting(
     assignment_id: String,
     scout_id: String,
 ) -> Result<Game, String> {
-    info!(
-        "[cmd] reassign_youth_scouting: assignment_id={}, scout_id={}",
-        assignment_id, scout_id
-    );
-    mutate_active_game(&state, |game| {
-        ofm_core::scouting::reassign_youth_scouting(game, &assignment_id, &scout_id)
-    })
+    ofm_app::transfers::reassign_youth_scouting(&state, &assignment_id, &scout_id)
 }
 
-fn parse_youth_region(value: Option<&str>) -> Result<YouthScoutingRegion, String> {
-    match value {
-        None | Some("") | Some("Domestic") => Ok(YouthScoutingRegion::Domestic),
-        Some("International") => Ok(YouthScoutingRegion::International),
-        Some(_) => Err(INVALID_YOUTH_SCOUTING_REGION_ERROR.to_string()),
-    }
+#[cfg(test)]
+fn parse_youth_region(value: Option<&str>) -> Result<ofm_core::game::YouthScoutingRegion, String> {
+    ofm_app::transfers::parse_youth_region(value)
 }
 
-fn parse_youth_objective(value: Option<&str>) -> Result<YouthScoutingObjective, String> {
-    match value {
-        None | Some("") | Some("Balanced") => Ok(YouthScoutingObjective::Balanced),
-        Some("HighPotential") => Ok(YouthScoutingObjective::HighPotential),
-        Some("ReadySoon") => Ok(YouthScoutingObjective::ReadySoon),
-        Some(_) => Err(INVALID_YOUTH_SCOUTING_OBJECTIVE_ERROR.to_string()),
-    }
+#[cfg(test)]
+fn parse_youth_objective(
+    value: Option<&str>,
+) -> Result<ofm_core::game::YouthScoutingObjective, String> {
+    ofm_app::transfers::parse_youth_objective(value)
 }
 
-fn parse_youth_target_position(value: Option<&str>) -> Result<Option<Position>, String> {
-    match value {
-        None | Some("") => Ok(None),
-        Some("Goalkeeper") => Ok(Some(Position::Goalkeeper)),
-        Some("Defender") => Ok(Some(Position::Defender)),
-        Some("Midfielder") => Ok(Some(Position::Midfielder)),
-        Some("Forward") => Ok(Some(Position::Forward)),
-        Some(_) => Err(INVALID_YOUTH_SCOUTING_TARGET_POSITION_ERROR.to_string()),
-    }
+#[cfg(test)]
+fn parse_youth_target_position(
+    value: Option<&str>,
+) -> Result<Option<domain::player::Position>, String> {
+    ofm_app::transfers::parse_youth_target_position(value)
 }
 
 #[cfg(test)]
@@ -1150,7 +1003,8 @@ mod tests {
     }
 
     #[test]
-    fn preview_transfer_bid_financial_impact_reports_pending_registration_date_when_window_closed() {
+    fn preview_transfer_bid_financial_impact_reports_pending_registration_date_when_window_closed()
+    {
         let state = StateManager::new();
         let mut game = make_bid_game();
         game.clock.current_date = Utc.with_ymd_and_hms(2026, 12, 20, 12, 0, 0).unwrap();

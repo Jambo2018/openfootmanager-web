@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import {
   setPlayerTrainingFocus,
@@ -10,55 +11,64 @@ import {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: vi.fn(),
+}));
+
+vi.mock("../api/httpClient", () => ({
+  httpRequest: vi.fn(),
 }));
 
 const mockedInvoke = vi.mocked(invoke);
+const mockedIsTauri = vi.mocked(isTauri);
+const mockedHttpRequest = vi.mocked(httpRequest);
 
 describe("trainingService", () => {
   beforeEach(() => {
-    mockedInvoke.mockReset();
+    vi.clearAllMocks();
+    mockedIsTauri.mockReturnValue(true);
   });
 
-  it("calls the set training backend command", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
+  it("uses same-origin training endpoints in a browser", async () => {
+    const groups = [
+      {
+        id: "grp-1",
+        name: "Attack",
+        focus: "Attacking",
+        player_ids: ["player-1"],
+      },
+    ];
+    mockedIsTauri.mockReturnValue(false);
+    mockedHttpRequest.mockResolvedValue({});
 
-    await expect(setTraining("Physical", "High")).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("set_training", {
-      focus: "Physical",
-      intensity: "High",
-    });
+    await setTraining("Technical", "High");
+    await setTrainingSchedule("Light");
+    await setTrainingGroups(groups);
+    await setPlayerTrainingFocus("player/1", "Recovery");
+
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      1,
+      "/api/v1/session/training",
+      {
+        method: "PATCH",
+        body: JSON.stringify({ focus: "Technical", intensity: "High" }),
+      },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      2,
+      "/api/v1/session/training/schedule",
+      { method: "PATCH", body: JSON.stringify({ schedule: "Light" }) },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      3,
+      "/api/v1/session/training/groups",
+      { method: "PUT", body: JSON.stringify({ groups }) },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      4,
+      "/api/v1/players/player%2F1/training-focus",
+      { method: "PATCH", body: JSON.stringify({ focus: "Recovery" }) },
+    );
+    expect(mockedInvoke).not.toHaveBeenCalled();
   });
 
-  it("calls the set training schedule backend command", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(setTrainingSchedule("Light")).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("set_training_schedule", {
-      schedule: "Light",
-    });
-  });
-
-  it("calls the set training groups backend command", async () => {
-    const response = { manager: { id: "manager-1" } };
-    const groups = [{ id: "grp-1", name: "Attack", focus: "Attacking", player_ids: ["player-1"] }];
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(setTrainingGroups(groups)).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("set_training_groups", {
-      groups,
-    });
-  });
-
-  it("calls the set player training focus backend command", async () => {
-    const response = { manager: { id: "manager-1" } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(setPlayerTrainingFocus("player-1", null)).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("set_player_training_focus", {
-      playerId: "player-1",
-      focus: null,
-    });
-  });
 });

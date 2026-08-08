@@ -1,9 +1,17 @@
 import { useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
 import { resolveBackendError } from "../utils/backendI18n";
+import {
+  buildEditorProject,
+  chooseBrowserFile,
+  createEditorProject,
+  exportPlayersCsv,
+  exportTeamsCsv,
+  importEditorProject,
+  readEditorProject,
+  saveEditorProject,
+} from "../services/editorService";
 import {
   emptyCompetition,
   emptyConfederation,
@@ -228,8 +236,7 @@ export default function WorldEditor() {
     const s = stateRef.current;
     setSaveState("saving");
     try {
-      await invoke("save_package_project", {
-        dir: projectDir,
+      await saveEditorProject(projectDir, {
         meta: overrides?.meta ?? s.meta,
         confederations: overrides?.confederations ?? s.confederations,
         countries: overrides?.countries ?? s.countries,
@@ -292,10 +299,9 @@ export default function WorldEditor() {
   async function handleNewPackage(newMeta: WorldMetaDef, sample: SamplePackage | null) {
     setIsBusy(true);
     try {
-      const dir = await invoke<string>("create_world_project", { slug: newMeta.id, meta: newMeta });
+      const dir = await createEditorProject(newMeta);
       if (sample) {
-        await invoke("save_package_project", {
-          dir,
+        await saveEditorProject(dir, {
           meta: newMeta,
           confederations: sample.confederations,
           countries: sample.countries,
@@ -306,7 +312,7 @@ export default function WorldEditor() {
           competitions: sample.competitions,
         });
       }
-      const data = await invoke<PackageProjectData>("read_package_project", { dir });
+      const data = await readEditorProject(dir);
       setProjectDir(dir);
       loadProjectState(data);
       addRecentProject(dir, newMeta.name || newMeta.id);
@@ -319,26 +325,13 @@ export default function WorldEditor() {
     }
   }
 
-  async function openFromPath(path: string, mode: "file" | "folder") {
-    let dir: string;
-    if (mode === "file") {
-      setIsBusy(true);
-      try {
-        dir = await invoke<string>("extract_ofm_for_editing", { ofmPath: path });
-      } catch (err) {
-        flashError(resolveBackendError(err));
-        setIsBusy(false);
-        return;
-      }
-    } else {
-      dir = path;
-      setIsBusy(true);
-    }
+  async function openProject(projectId: string) {
+    setIsBusy(true);
     try {
-      const data = await invoke<PackageProjectData>("read_package_project", { dir });
-      setProjectDir(dir);
+      const data = await readEditorProject(projectId);
+      setProjectDir(projectId);
       loadProjectState(data);
-      addRecentProject(dir, data.meta.name || data.meta.id);
+      addRecentProject(projectId, data.meta.name || data.meta.id);
       setSelectedSection("metadata");
       setFormPanel("metadata");
     } catch (err) {
@@ -349,42 +342,28 @@ export default function WorldEditor() {
   }
 
   async function handleOpenPackageFile() {
-    let selected: string | string[] | null;
     try {
-      selected = await open({
-        directory: false,
-        multiple: false,
-        filters: [
-          { name: "World Package", extensions: ["ofm"] },
-          { name: "All Files", extensions: ["*"] },
-        ],
-      });
-    } catch {
-      return;
+      const selected = await chooseBrowserFile(".ofm");
+      if (!selected) return;
+      if (!selected.name.toLowerCase().endsWith(".ofm")) {
+        flashError(t("worldEditor.openPackageFileInvalid"));
+        return;
+      }
+      setIsBusy(true);
+      const projectId = await importEditorProject(selected);
+      await openProject(projectId);
+    } catch (err) {
+      flashError(resolveBackendError(err));
+    } finally {
+      setIsBusy(false);
     }
-    if (typeof selected !== "string") return;
-    if (!selected.toLowerCase().endsWith(".ofm")) {
-      flashError(t("worldEditor.openPackageFileInvalid"));
-      return;
-    }
-    await openFromPath(selected, "file");
-  }
-
-  async function handleOpenPackageFolder() {
-    let selected: string | string[] | null;
-    try {
-      selected = await open({ directory: true, multiple: false });
-    } catch {
-      return;
-    }
-    if (typeof selected === "string") await openFromPath(selected, "folder");
   }
 
   async function handleValidate() {
     setIsBusy(true);
     try {
       await persist();
-      const data = await invoke<PackageProjectData>("read_package_project", { dir: projectDir });
+      const data = await readEditorProject(projectDir);
       setIssues(data.issues);
     } catch {
       // persist already handled the error
@@ -398,20 +377,10 @@ export default function WorldEditor() {
    * Exports the in-memory list rather than what's on disk, so what the editor
    * currently shows is what lands in the file even with auto-save off.
    */
-  async function exportCsv(command: string, payload: Record<string, unknown>, defaultName: string) {
-    let outPath: string | null;
-    try {
-      outPath = await save({
-        filters: [{ name: "CSV", extensions: ["csv"] }],
-        defaultPath: defaultName,
-      });
-    } catch {
-      return;
-    }
-    if (typeof outPath !== "string") return;
+  async function exportCsv(run: () => Promise<void>) {
     setIsBusy(true);
     try {
-      await invoke(command, { ...payload, output: outPath });
+      await run();
       flashSuccess(t("worldEditor.exportCsvSuccess"));
     } catch (err) {
       flashError(resolveBackendError(err));
@@ -421,22 +390,12 @@ export default function WorldEditor() {
   }
 
   const handleExportTeamsCsv = () =>
-    void exportCsv("export_teams_csv", { teams }, `${meta.id || "package"}-teams.csv`);
+    void exportCsv(() => exportTeamsCsv(teams, `${meta.id || "package"}-teams.csv`));
   const handleExportPlayersCsv = () =>
-    void exportCsv("export_players_csv", { players }, `${meta.id || "package"}-players.csv`);
+    void exportCsv(() => exportPlayersCsv(players, `${meta.id || "package"}-players.csv`));
 
   async function handleBuild() {
     const defaultName = `${meta.id || "package"}.ofm`;
-    let outPath: string | null;
-    try {
-      outPath = await save({
-        filters: [{ name: "OFM Package", extensions: ["ofm"] }],
-        defaultPath: defaultName,
-      });
-    } catch {
-      return;
-    }
-    if (typeof outPath !== "string") return;
     setIsBusy(true);
     try {
       await persist();
@@ -445,7 +404,7 @@ export default function WorldEditor() {
       return;
     }
     try {
-      await invoke("build_ofm", { dir: projectDir, output: outPath });
+      await buildEditorProject(projectDir, defaultName);
       flashSuccess(t("worldEditor.buildSuccess"));
     } catch (err) {
       flashError(resolveBackendError(err));
@@ -586,8 +545,7 @@ export default function WorldEditor() {
         recentProjects={recentProjects}
         onNewPackage={(m, sample) => { void handleNewPackage(m, sample); }}
         onOpenPackageFile={() => { void handleOpenPackageFile(); }}
-        onOpenPackageFolder={() => { void handleOpenPackageFolder(); }}
-        onOpenRecent={(path) => { void openFromPath(path, "folder"); }}
+        onOpenRecent={(path) => { void openProject(path); }}
       />
     );
   }

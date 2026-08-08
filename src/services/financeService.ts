@@ -1,4 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
+
+import { httpRequest } from "../api/httpClient";
+import type { GameStateData } from "../store/gameStore";
 
 export type FinanceHealthLevelData =
     | "stable"
@@ -100,6 +102,36 @@ export interface FinanceSnapshotData {
     previews: FinanceRecoveryPreviewsData;
 }
 
+export interface BoardSupportResponseData {
+    game: GameStateData;
+    result: {
+        support_amount: number;
+        transfer_budget_reduction: number;
+        satisfaction_penalty: number;
+    };
+}
+
+export interface SponsorPitchResponseData {
+    game: GameStateData;
+    result: {
+        message_id: string;
+        sponsor_name: string;
+        weekly_amount: number;
+        duration_weeks: number;
+    };
+}
+
+export interface MarketingCampaignResponseData {
+    game: GameStateData;
+    result: {
+        message_id: string;
+        gross_revenue: number;
+        campaign_cost: number;
+        net_income: number;
+        cooldown_days: number;
+    };
+}
+
 function mapSnapshot(
     snapshot: BackendTeamFinanceSnapshotData,
 ): TeamFinanceSnapshotData {
@@ -156,15 +188,44 @@ function mapPreviews(
 export async function getFinanceSnapshot(
     teamId?: string,
 ): Promise<FinanceSnapshotData> {
-    const response = await invoke<BackendFinanceSnapshotResponseData>(
-        "get_finance_snapshot",
-        {
-            teamId: teamId ?? null,
-        },
+    const response = await httpRequest<BackendFinanceSnapshotResponseData>(
+        teamId
+            ? `/api/v1/teams/${encodeURIComponent(teamId)}/finance`
+            : "/api/v1/session/finance",
     );
 
     return {
         snapshot: mapSnapshot(response.snapshot),
         previews: mapPreviews(response.previews),
     };
+}
+
+export async function upgradeFacility(
+    facility: string,
+): Promise<GameStateData> {
+    return httpRequest<GameStateData>(
+        `/api/v1/session/facilities/${encodeURIComponent(facility)}/upgrade`,
+        { method: "POST" },
+    );
+}
+
+export async function requestBoardSupport(): Promise<BoardSupportResponseData> {
+    return httpRequest<BoardSupportResponseData>(
+        "/api/v1/session/finance/board-support",
+        { method: "POST" },
+    );
+}
+
+export async function requestSponsorPitch(): Promise<SponsorPitchResponseData> {
+    return httpRequest<SponsorPitchResponseData>(
+        "/api/v1/session/finance/sponsor-pitch",
+        { method: "POST" },
+    );
+}
+
+export async function requestMarketingCampaign(): Promise<MarketingCampaignResponseData> {
+    return httpRequest<MarketingCampaignResponseData>(
+        "/api/v1/session/finance/marketing-campaign",
+        { method: "POST" },
+    );
 }

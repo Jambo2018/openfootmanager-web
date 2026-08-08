@@ -1,7 +1,3 @@
-use log::info;
-use rand::RngExt;
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::sync::Arc;
 use tauri::State;
 
@@ -12,34 +8,11 @@ use crate::application::live_match::{
     get_match_snapshot as get_match_snapshot_service, start_live_match as start_live_match_service,
     step_live_match as step_live_match_service,
 };
-use crate::application::team_talk::apply_team_talk as apply_team_talk_service;
+#[cfg(test)]
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
 
-#[derive(Debug, Deserialize)]
-pub struct PressConferenceAnswer {
-    question_id: String,
-    response_id: String,
-    #[serde(rename = "response_tone")]
-    _response_tone: String,
-    response_text: String,
-    #[serde(default)]
-    response_text_key: String,
-    #[serde(default)]
-    response_text_params: HashMap<String, String>,
-    question_text: String,
-    #[serde(default)]
-    player_id: String,
-}
-
-#[derive(Debug, Serialize)]
-struct LocalizedPressQuote {
-    #[serde(skip_serializing_if = "String::is_empty")]
-    key: String,
-    fallback: String,
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    params: HashMap<String, String>,
-}
+pub use ofm_app::press_conference::PressConferenceAnswer;
 
 // ---------------------------------------------------------------------------
 // Live Match Commands
@@ -49,13 +22,14 @@ pub fn finish_live_match_internal(state: &StateManager) -> Result<FinishLiveMatc
     finish_live_match_service(state)
 }
 
+#[cfg(test)]
 pub fn apply_team_talk_internal(
     game: &mut Game,
     tone: &str,
     context: &str,
     seed: u64,
 ) -> Result<Vec<serde_json::Value>, String> {
-    apply_team_talk_service(game, tone, context, seed)
+    ofm_app::team_talk::apply_team_talk(game, tone, context, seed)
 }
 
 /// Start a live match for a given fixture.
@@ -122,12 +96,7 @@ pub fn apply_team_talk(
     tone: String,
     context: String,
 ) -> Result<Vec<serde_json::Value>, String> {
-    info!("[cmd] apply_team_talk: tone={}, context={}", tone, context);
-    let seed = rand::rng().random::<u64>();
-    // apply_team_talk validates (team assigned) before mutating morale.
-    state
-        .update_game(|game| apply_team_talk_internal(game, &tone, &context, seed))
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+    ofm_app::team_talk::apply_team_talk_to_state(&state, &tone, &context)
 }
 
 /// Process press conference answers: generate news article, affect squad morale.
@@ -145,136 +114,16 @@ pub fn submit_press_conference(
     _prerendered_body: Option<String>,
     _prerendered_headline: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    info!(
-        "[cmd] submit_press_conference: {} {} - {} {}",
-        home_team, home_score, away_score, away_team
-    );
-    // No fallible step after load, so mutate the live game in place and let the
-    // response serialize it (no whole-world clone).
-    state
-        .update_game(|game| {
-            let today = game.clock.current_date.format("%Y-%m-%d").to_string();
-            let mut rng = rand::rng();
-
-            // Build news article from press conference answers
-            let mut quotes: Vec<String> = Vec::new();
-            let mut localized_quotes: Vec<LocalizedPressQuote> = Vec::new();
-            let mut morale_delta: i16 = 0;
-            let mut mentioned_player_ids: Vec<String> = Vec::new();
-
-            for answer in &answers {
-                let rid = answer.response_id.as_str();
-                let text = answer.response_text.as_str();
-                let qid = answer.question_id.as_str();
-
-                let _ = &answer.question_text;
-
-                if !text.is_empty() {
-                    quotes.push(format!("\"{}\"", text));
-                    localized_quotes.push(LocalizedPressQuote {
-                        key: answer.response_text_key.clone(),
-                        fallback: text.to_string(),
-                        params: answer.response_text_params.clone(),
-                    });
-                }
-
-                // Track player mentions
-                if !answer.player_id.is_empty() {
-                    mentioned_player_ids.push(answer.player_id.clone());
-                }
-
-                // Morale effects based on stable response identifiers.
-                match rid {
-                    "humble" | "fair" | "positive" | "focused" | "grateful" | "patience"
-                    | "appreciate" | "understand" => morale_delta += rng.random_range(1..=3),
-                    "confident" | "ambitious" | "shared" => morale_delta += rng.random_range(2..=5),
-                    "defiant" | "frustrated" => morale_delta += rng.random_range(-2..=2),
-                    "curt" | "evasive" => morale_delta += rng.random_range(-3..=0),
-                    "accept" | "detailed" | "apologize" => morale_delta += rng.random_range(0..=2),
-                    "deflect" => morale_delta += rng.random_range(-1..=1),
-                    "praise" => morale_delta += rng.random_range(3..=6),
-                    "demanding" => morale_delta += rng.random_range(-2..=3),
-                    _ => {}
-                }
-
-                // Player-focused question effects
-                if qid == "player_focus" && !answer.player_id.is_empty() {
-                    let player_delta: i16 = match rid {
-                        "praise" => rng.random_range(4..=8),
-                        "demanding" => rng.random_range(-3..=4),
-                        "deflect" => rng.random_range(-2..=1),
-                        _ => rng.random_range(0..=3),
-                    };
-                    if let Some(p) = game.players.iter_mut().find(|p| p.id == answer.player_id) {
-                        p.morale = ((p.morale as i16) + player_delta).clamp(10, 100) as u8;
-                    }
-                }
-            }
-
-            // Apply squad-wide morale effect
-            morale_delta = morale_delta.clamp(-8, 8);
-            if morale_delta != 0 {
-                for p in game.players.iter_mut() {
-                    if p.team_id.as_deref() == Some(&user_team_id) {
-                        p.morale = ((p.morale as i16) + morale_delta).clamp(10, 100) as u8;
-                    }
-                }
-            }
-
-            // Generate news article
-            let result_str = format!(
-                "{} {} - {} {}",
-                home_team, home_score, away_score, away_team
-            );
-            let headline_key = if quotes.is_empty() {
-                ("be.news.pressConference.headlinePostMatch",)
-            } else if rng.random::<bool>() {
-                ("be.news.pressConference.headlineManagerQuote",)
-            } else {
-                ("be.news.pressConference.headlinePressConf",)
-            }
-            .0;
-
-            let body_key = if quotes.len() > 1 {
-                ("be.news.pressConference.bodyMultiple",)
-            } else if quotes.len() == 1 {
-                ("be.news.pressConference.bodySingle",)
-            } else {
-                ("be.news.pressConference.bodyNone",)
-            }
-            .0;
-
-            let mut i18n_params = HashMap::new();
-            i18n_params.insert("team".to_string(), user_team_name.clone());
-            i18n_params.insert("result".to_string(), result_str.clone());
-            if !localized_quotes.is_empty() {
-                if let Ok(serialized_quotes) = serde_json::to_string(&localized_quotes) {
-                    i18n_params.insert("quotesData".to_string(), serialized_quotes);
-                }
-                i18n_params.insert("quote".to_string(), quotes[0].trim_matches('"').to_string());
-            }
-
-            let article_id = format!("press_conf_{}", today);
-            let article = domain::news::NewsArticle::new(
-                article_id,
-                String::new(),
-                String::new(),
-                String::new(),
-                today.clone(),
-                domain::news::NewsCategory::MatchReport,
-            )
-            .with_teams(vec![user_team_id.clone()])
-            .with_players(mentioned_player_ids)
-            .with_i18n(headline_key, body_key, "be.source.sportsDaily", i18n_params);
-
-            game.news.push(article);
-
-            serde_json::json!({
-                "game": game,
-                "morale_delta": morale_delta
-            })
-        })
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+    ofm_app::press_conference::submit_press_conference(
+        &state,
+        answers,
+        home_team,
+        away_team,
+        home_score,
+        away_score,
+        user_team_name,
+        user_team_id,
+    )
 }
 
 #[cfg(test)]
@@ -504,21 +353,22 @@ mod tests {
             .iter()
             .find(|entry| entry.team_id == "team2")
             .expect("opponent team standings entry");
-        assert_eq!(opp_entry.played, 1, "opponent played count must also update");
+        assert_eq!(
+            opp_entry.played, 1,
+            "opponent played count must also update"
+        );
         assert_eq!(
             user_entry.points + opp_entry.points,
-            user_entry.won * 3
-                + opp_entry.won * 3
-                + (user_entry.drawn + opp_entry.drawn),
+            user_entry.won * 3 + opp_entry.won * 3 + (user_entry.drawn + opp_entry.drawn),
             "points must agree with W/D record",
         );
 
-        let user_fixture = competition
-            .fixtures
-            .first()
-            .expect("user fixture retained");
+        let user_fixture = competition.fixtures.first().expect("user fixture retained");
         assert!(
-            matches!(user_fixture.status, domain::league::FixtureStatus::Completed),
+            matches!(
+                user_fixture.status,
+                domain::league::FixtureStatus::Completed
+            ),
             "user fixture must be marked Completed",
         );
         assert!(
@@ -607,10 +457,8 @@ mod tests {
         let state = StateManager::new();
         state.set_game(make_game_with_round());
 
-        crate::application::live_match::start_live_match(
-            &state, 0, "spectator", false, None, None,
-        )
-        .expect("start live match");
+        crate::application::live_match::start_live_match(&state, 0, "spectator", false, None, None)
+            .expect("start live match");
 
         let (user_fixture, other_fixture) = state
             .get_game(|g| {
@@ -628,7 +476,9 @@ mod tests {
             FixtureStatus::Completed,
             "the same-day AI fixture must be simulated"
         );
-        let first_result = other_fixture.result.expect("simulated fixture has a result");
+        let first_result = other_fixture
+            .result
+            .expect("simulated fixture has a result");
 
         // The modern competitions list must receive the results too.
         let competition_fixture = state
@@ -638,10 +488,8 @@ mod tests {
 
         // Session restore: starting again must not re-simulate completed
         // fixtures (simulate_other_matches only touches Scheduled ones).
-        crate::application::live_match::start_live_match(
-            &state, 0, "spectator", false, None, None,
-        )
-        .expect("restore live match");
+        crate::application::live_match::start_live_match(&state, 0, "spectator", false, None, None)
+            .expect("restore live match");
         let restored_result = state
             .get_game(|g| g.league.as_ref().unwrap().fixtures[1].result.clone())
             .unwrap()
@@ -721,7 +569,10 @@ mod tests {
             .find(|c| c.id == "cup1")
             .expect("cup competition");
         assert_eq!(cup.fixtures[0].status, FixtureStatus::Completed);
-        assert!(cup.fixtures[0].result.is_some(), "cup fixture gets the result");
+        assert!(
+            cup.fixtures[0].result.is_some(),
+            "cup fixture gets the result"
+        );
         assert!(cup.knockout_rounds[0].completed, "cup bracket advances");
 
         let league = response
@@ -759,7 +610,10 @@ mod tests {
         state.set_live_match(session);
 
         let result = finish_live_match_internal(&state);
-        assert!(result.is_err(), "out-of-range fixture index must error, not panic");
+        assert!(
+            result.is_err(),
+            "out-of-range fixture index must error, not panic"
+        );
     }
 
     #[test]

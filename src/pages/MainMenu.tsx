@@ -1,12 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { listen } from "@tauri-apps/api/event";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useGameStore, GameStateData } from "../store/gameStore";
+import { useGameStore } from "../store/gameStore";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import type {
   CareerStartPhase,
@@ -22,11 +17,31 @@ import { formatAppVersion } from "../lib/appVersion";
 import { resolveBackendError } from "../utils/backendI18n";
 import { prewarmManagerSquadPortraits } from "../services/portraitService";
 import {
+  deleteSave,
+  getActiveGame,
+  listSaves,
+  loadSave,
+  type SaveEntry,
+} from "../services/saveService";
+import { startNewGame } from "../services/newGameService";
+import {
+  deleteManagerProfile,
+  getManagerProfiles,
+  saveManagerProfile,
+  touchManagerProfile,
+  updateManagerProfile,
+} from "../services/profileService";
+import {
+  installPackage,
+  listInstalledPackages,
+  selectOfmPackageFile,
+  uninstallPackage,
+} from "../services/packageService";
+import {
   FolderOpen,
   Settings,
   PlusCircle,
   ChevronRight,
-  Power,
   Package,
 } from "lucide-react";
 
@@ -58,17 +73,6 @@ const ProfileSaveConfirm = lazy(
 const SavesList = lazy(() => import("../components/menu/SavesList"));
 const PackageBuildStep = lazy(() => import("../components/menu/PackageBuildStep"));
 const GenerationStep = lazy(() => import("../components/menu/WorldSelect"));
-
-interface SaveEntry {
-  id: string;
-  name: string;
-  manager_name: string;
-  team_name: string;
-  db_filename: string;
-  checksum: string;
-  created_at: string;
-  last_played_at: string;
-}
 
 /**
  * Minimum manager age (years) on create.
@@ -334,14 +338,14 @@ export default function MainMenu() {
   }, [historyDepthYears]);
 
   useEffect(() => {
-    invoke<ManagerProfile[]>("get_manager_profiles")
+    getManagerProfiles()
       .then((p) => setProfiles(p ?? []))
       .catch((error) => console.error("Failed to load manager profiles:", error));
   }, []);
 
   // Check if a game is already active (e.g. loaded by MCP --mcp-auto-start before frontend mounted)
   useEffect(() => {
-    invoke<GameStateData>("get_active_game")
+    getActiveGame()
       .then((state) => {
         const mgrName = `${state.manager.first_name} ${state.manager.last_name}`;
         applyExtraTranslations(state.extra_translations);
@@ -352,25 +356,6 @@ export default function MainMenu() {
       .catch(() => {
         // No active game — stay on menu
       });
-  }, [setGameState, setGameActive, navigate]);
-
-  // Listen for game loaded by MCP auto-start (event may arrive after mount)
-  useEffect(() => {
-    const unlisten = listen("game-state-changed", async () => {
-      try {
-        const state = await invoke<GameStateData>("get_active_game");
-        const mgrName = `${state.manager.first_name} ${state.manager.last_name}`;
-        applyExtraTranslations(state.extra_translations);
-        setGameState(state);
-        setGameActive(true, mgrName);
-        navigate("/dashboard");
-      } catch {
-        // Game not actually active — ignore
-      }
-    });
-    return () => {
-      unlisten.then((fn) => fn());
-    };
   }, [setGameState, setGameActive, navigate]);
 
   /** Same messages as `validateForm` for DOB, so the age rule surfaces as the user edits. */
@@ -472,9 +457,8 @@ export default function MainMenu() {
 
   const loadInstalledPackages = async () => {
     try {
-      const pkgs = await invoke<PackageInfo[]>("list_installed_packages");
-      // Tauri commands can resolve to null; never let installedPackages become
-      // null or downstream `.filter` calls (here and in PackageBuildStep) throw.
+      const pkgs = await listInstalledPackages();
+      // Treat an empty response as an empty catalog so downstream filters stay safe.
       setInstalledPackages(pkgs ?? []);
     } catch (err) {
       console.error("Failed to list packages:", err);
@@ -488,15 +472,11 @@ export default function MainMenu() {
   }, [menuState]);
 
   const handleInstallPackage = async () => {
-    const selected = await open({
-      filters: [{ name: "OFM Package", extensions: ["ofm"] }],
-      multiple: false,
-      title: t("worldSelect.installPackage"),
-    });
-    if (typeof selected !== "string") return;
+    const selected = await selectOfmPackageFile();
+    if (!selected) return;
     setIsInstallingPackage(true);
     try {
-      await invoke<PackageInfo>("install_package", { path: selected });
+      await installPackage(selected);
       await loadInstalledPackages();
     } catch (err) {
       console.error("Failed to install package:", err);
@@ -508,7 +488,7 @@ export default function MainMenu() {
 
   const handleUninstallPackage = async (id: string) => {
     try {
-      await invoke("uninstall_package", { id });
+      await uninstallPackage(id);
       setInstalledPackages((prev) => prev.filter((p) => p.id !== id));
       setActivePackageIds((prev) => prev.filter((pid) => pid !== id));
       setPackageStackErrors([]);
@@ -538,7 +518,7 @@ export default function MainMenu() {
 
     setIsStarting(true);
     try {
-      const game = await invoke<GameStateData>("start_new_game", {
+      const game = await startNewGame({
         firstName: formData.firstName,
         lastName: formData.lastName,
         dob: formData.dob,
@@ -565,7 +545,7 @@ export default function MainMenu() {
     setMenuState("load");
     setIsLoadingSaves(true);
     try {
-      const dbSaves = await invoke<SaveEntry[]>("get_saves");
+      const dbSaves = await listSaves();
       setSaves(dbSaves);
     } catch (error) {
       console.error("Failed to load saves:", error);
@@ -577,8 +557,8 @@ export default function MainMenu() {
   const handleLoadGame = async (saveId: string) => {
     setLoadingSaveId(saveId);
     try {
-      const managerName = await invoke<string>("load_game", { saveId });
-      const activeGame = await invoke<GameStateData>("get_active_game");
+      const managerName = await loadSave(saveId);
+      const activeGame = await getActiveGame();
       try {
         await prewarmManagerSquadPortraits(activeGame);
       } catch (portraitError) {
@@ -596,7 +576,7 @@ export default function MainMenu() {
 
   const handleDeleteSave = async (saveId: string) => {
     try {
-      await invoke<boolean>("delete_save", { saveId });
+      await deleteSave(saveId);
       setSaves((prev) => prev.filter((s) => s.id !== saveId));
       setConfirmDeleteId(null);
     } catch (error) {
@@ -614,7 +594,7 @@ export default function MainMenu() {
     }));
     setFormErrors({});
     setLoadedProfile(profile);
-    void invoke("touch_manager_profile", { id: profile.id });
+    void touchManagerProfile(profile.id);
   };
 
   const formDiffersFromProfile = (form: CreateManagerFormData, profile: ManagerProfile) =>
@@ -631,8 +611,7 @@ export default function MainMenu() {
   const handleUpdateProfile = async () => {
     if (!loadedProfile) return;
     try {
-      const updated = await invoke<ManagerProfile | null>("update_manager_profile", {
-        id: loadedProfile.id,
+      const updated = await updateManagerProfile(loadedProfile.id, {
         firstName: formData.firstName,
         lastName: formData.lastName,
         dob: formData.dob,
@@ -656,7 +635,7 @@ export default function MainMenu() {
 
   const handleDeleteProfile = async (id: string) => {
     try {
-      await invoke<boolean>("delete_manager_profile", { id });
+      await deleteManagerProfile(id);
       setProfiles((prev) => prev.filter((p) => p.id !== id));
       if (loadedProfile?.id === id) setLoadedProfile(null);
     } catch (error) {
@@ -666,7 +645,7 @@ export default function MainMenu() {
 
   const autoSaveProfile = async (forceNew = false) => {
     try {
-      const saved = await invoke<ManagerProfile>("save_manager_profile", {
+      const saved = await saveManagerProfile({
         firstName: formData.firstName,
         lastName: formData.lastName,
         dob: formData.dob,
@@ -687,17 +666,6 @@ export default function MainMenu() {
       });
     } catch (error) {
       console.error("Failed to auto-save manager profile:", error);
-    }
-  };
-
-  const handleExitApp = async (): Promise<void> => {
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      }
-      await getCurrentWindow().destroy();
-    } catch (error) {
-      console.error("Failed to exit app:", error);
     }
   };
 
@@ -782,19 +750,6 @@ export default function MainMenu() {
                 <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-70 group-hover:translate-x-0.5 transition-all text-gray-400" />
               </button>
 
-              <button
-                onClick={() => {
-                  void handleExitApp();
-                }}
-                className="group flex items-center justify-between w-full p-4 bg-white dark:bg-navy-700 hover:bg-red-50 dark:hover:bg-red-500/10 text-gray-800 dark:text-gray-200 rounded-xl transition-all duration-300 border border-gray-200 dark:border-navy-600 hover:border-red-200 dark:hover:border-red-500/30 shadow-sm"
-              >
-                <div className="flex items-center gap-3">
-                  <Power className="w-6 h-6 text-red-500 dark:text-red-400" />
-                  <span className="font-heading font-bold text-lg uppercase tracking-wide">
-                    {t("menu.exitGame")}
-                  </span>
-                </div>
-              </button>
             </div>
           )}
 
@@ -896,7 +851,7 @@ export default function MainMenu() {
           type="button"
           aria-label={t("menu.openDiscord")}
           title={t("menu.openDiscord")}
-          onClick={() => { void openUrl(DISCORD_INVITE_URL); }}
+          onClick={() => window.open(DISCORD_INVITE_URL, "_blank", "noopener,noreferrer")}
           className="p-1.5 rounded-lg text-gray-400 dark:text-gray-600 hover:text-[#5865F2] dark:hover:text-[#7289DA] hover:bg-gray-100 dark:hover:bg-navy-700 transition-colors"
         >
           <DiscordIcon className="w-5 h-5" />
@@ -905,7 +860,7 @@ export default function MainMenu() {
           type="button"
           aria-label={t("menu.openGithub")}
           title={t("menu.openGithub")}
-          onClick={() => { void openUrl(GITHUB_REPO_URL); }}
+          onClick={() => window.open(GITHUB_REPO_URL, "_blank", "noopener,noreferrer")}
           className="p-1.5 rounded-lg text-gray-400 dark:text-gray-600 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-navy-700 transition-colors"
         >
           <GithubIcon className="w-5 h-5" />

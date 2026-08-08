@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 import type { GameStateData } from "../store/gameStore";
 
 export interface JobOpportunity {
@@ -21,11 +21,14 @@ export interface JobApplicationResponse {
 }
 
 export async function getAvailableJobs(): Promise<JobOpportunity[]> {
-  return invoke<JobOpportunity[]>("get_available_jobs");
+  return httpRequest<JobOpportunity[]>("/api/v1/jobs");
 }
 
 export async function applyForJob(
   teamId: string,
 ): Promise<JobApplicationResponse> {
-  return invoke<JobApplicationResponse>("apply_for_job", { teamId });
+  return httpRequest<JobApplicationResponse>(
+    `/api/v1/jobs/${encodeURIComponent(teamId)}/applications`,
+    { method: "POST" },
+  );
 }

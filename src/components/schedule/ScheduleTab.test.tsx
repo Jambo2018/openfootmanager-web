@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -9,6 +9,7 @@ import ScheduleTab from "./ScheduleTab";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("../../lib/seasonContext", () => ({
@@ -417,12 +418,8 @@ describe("ScheduleTab", () => {
       });
     });
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole("combobox"));
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("option", { name: "Brazil First Division" }));
-    });
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(screen.getByRole("option", { name: "Brazil First Division" }));
 
     await waitFor(() => {
       expect(mockedInvoke).toHaveBeenCalledWith("get_schedule", {

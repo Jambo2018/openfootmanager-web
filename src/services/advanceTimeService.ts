@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import type { GameStateData } from "../store/gameStore";
 
@@ -46,16 +46,17 @@ export interface SkipToMatchDayResponse {
 export async function advanceTimeWithMode(
   mode: string,
 ): Promise<AdvanceTimeWithModeResponse> {
-  return invoke<AdvanceTimeWithModeResponse>("advance_time_with_mode", {
-    mode,
-  });
+  return httpRequest<AdvanceTimeWithModeResponse>(
+    "/api/v1/session/advance",
+    { method: "POST", body: JSON.stringify({ mode }) },
+  );
 }
 
 export async function checkBlockingActions(
   logContext: string,
 ): Promise<BlockerData[]> {
   try {
-    const blockers = await invoke<BlockerData[]>("check_blocking_actions");
+    const blockers = await httpRequest<BlockerData[]>("/api/v1/session/blockers");
     console.info(`[useAdvanceTime] ${logContext}:blockers`, {
       count: blockers.length,
       blockers,
@@ -68,7 +69,10 @@ export async function checkBlockingActions(
 }
 
 export async function skipToMatchDay(): Promise<SkipToMatchDayResponse> {
-  return invoke<SkipToMatchDayResponse>("skip_to_match_day");
+  return httpRequest<SkipToMatchDayResponse>(
+    "/api/v1/session/advance/to-match",
+    { method: "POST" },
+  );
 }
 
 /** Per-day response used by the digest feed loop. */
@@ -88,5 +92,22 @@ export interface OneDayResponse {
  * without ever auto-simulating the user's own match.
  */
 export async function advanceOneDay(): Promise<OneDayResponse> {
-  return invoke<OneDayResponse>("advance_one_day");
+  return httpRequest<OneDayResponse>("/api/v1/session/advance/day", {
+    method: "POST",
+  });
+}
+
+/** Compatibility entry point for the original unguarded one-day command. */
+export async function advanceRawTime(): Promise<GameStateData> {
+  return httpRequest<GameStateData>("/api/v1/session/advance/raw", {
+    method: "POST",
+  });
+}
+
+/** Advance until a match, blocker, deadline, window event, or urgent message. */
+export async function advanceToNextEvent(): Promise<SkipToMatchDayResponse> {
+  return httpRequest<SkipToMatchDayResponse>(
+    "/api/v1/session/advance/to-event",
+    { method: "POST" },
+  );
 }

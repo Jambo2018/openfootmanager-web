@@ -1,4 +1,3 @@
-use chrono::Datelike;
 use log::info;
 use std::sync::Arc;
 use tauri::State;
@@ -6,60 +5,15 @@ use tauri::State;
 use ofm_core::game::Game;
 use ofm_core::state::StateManager;
 
-use crate::commands::util::{mutate_active_game, user_team_id, user_team_mut};
-
-fn parse_squad_role(squad_role: &str) -> Option<domain::player::SquadRole> {
-    match squad_role {
-        "Senior" => Some(domain::player::SquadRole::Senior),
-        "Youth" => Some(domain::player::SquadRole::Youth),
-        _ => None,
-    }
-}
-
-fn player_age_on(current_date: chrono::NaiveDate, date_of_birth: &str) -> Option<i32> {
-    let dob = chrono::NaiveDate::parse_from_str(date_of_birth, "%Y-%m-%d").ok()?;
-    let mut age = current_date.year() - dob.year();
-
-    if (current_date.month(), current_date.day()) < (dob.month(), dob.day()) {
-        age -= 1;
-    }
-
-    Some(age)
-}
-
 pub fn set_formation_internal(state: &StateManager, formation: &str) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        // Note: `player.position` is intentionally NOT mutated here. A player's
-        // stored position is their natural position; the position they are
-        // *deployed* in is derived on demand from the formation + starting XI
-        // (see `player_rating::deployed_position`). The previous stat-ranked
-        // bucket overwrite corrupted role validation and match simulation
-        // (issue #257).
-        let team = user_team_mut(game)?;
-        team.formation = formation.to_string();
-
-        reconcile_player_roles(game, &team_id);
-
-        Ok(())
-    })
+    ofm_app::squad::set_formation(state, formation)
 }
 
 pub fn set_starting_xi_internal(
     state: &StateManager,
     player_ids: Vec<String>,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        let team = user_team_mut(game)?;
-        team.starting_xi_ids = player_ids;
-
-        reconcile_player_roles(game, &team_id);
-
-        Ok(())
-    })
+    ofm_app::squad::set_starting_xi(state, player_ids)
 }
 
 #[tauri::command]
@@ -90,21 +44,7 @@ pub fn set_play_style(
 }
 
 pub fn set_play_style_internal(state: &StateManager, play_style: &str) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let style = match play_style {
-            "Attacking" => domain::team::PlayStyle::Attacking,
-            "Defensive" => domain::team::PlayStyle::Defensive,
-            "Possession" => domain::team::PlayStyle::Possession,
-            "Counter" => domain::team::PlayStyle::Counter,
-            "HighPress" => domain::team::PlayStyle::HighPress,
-            _ => domain::team::PlayStyle::Balanced,
-        };
-
-        let team = user_team_mut(game)?;
-        team.play_style = style;
-
-        Ok(())
-    })
+    ofm_app::squad::set_play_style(state, play_style)
 }
 
 #[tauri::command]
@@ -120,12 +60,7 @@ pub fn set_team_match_roles_internal(
     state: &StateManager,
     match_roles: domain::team::MatchRoles,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let team = user_team_mut(game)?;
-        team.match_roles = match_roles;
-
-        Ok(())
-    })
+    ofm_app::squad::set_team_match_roles(state, match_roles)
 }
 
 #[tauri::command]
@@ -146,30 +81,7 @@ pub fn set_training_internal(
     focus: &str,
     intensity: &str,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let training_focus = match focus {
-            "Physical" => domain::team::TrainingFocus::Physical,
-            "Technical" => domain::team::TrainingFocus::Technical,
-            "Tactical" => domain::team::TrainingFocus::Tactical,
-            "Defending" => domain::team::TrainingFocus::Defending,
-            "Attacking" => domain::team::TrainingFocus::Attacking,
-            "Recovery" => domain::team::TrainingFocus::Recovery,
-            _ => domain::team::TrainingFocus::Physical,
-        };
-
-        let training_intensity = match intensity {
-            "Low" => domain::team::TrainingIntensity::Low,
-            "Medium" => domain::team::TrainingIntensity::Medium,
-            "High" => domain::team::TrainingIntensity::High,
-            _ => domain::team::TrainingIntensity::Medium,
-        };
-
-        let team = user_team_mut(game)?;
-        team.training_focus = training_focus;
-        team.training_intensity = training_intensity;
-
-        Ok(())
-    })
+    ofm_app::squad::set_training(state, focus, intensity)
 }
 
 #[tauri::command]
@@ -185,19 +97,7 @@ pub fn set_training_schedule_internal(
     state: &StateManager,
     schedule: &str,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let training_schedule = match schedule {
-            "Intense" => domain::team::TrainingSchedule::Intense,
-            "Balanced" => domain::team::TrainingSchedule::Balanced,
-            "Light" => domain::team::TrainingSchedule::Light,
-            _ => domain::team::TrainingSchedule::Balanced,
-        };
-
-        let team = user_team_mut(game)?;
-        team.training_schedule = training_schedule;
-
-        Ok(())
-    })
+    ofm_app::squad::set_training_schedule(state, schedule)
 }
 
 #[tauri::command]
@@ -213,12 +113,7 @@ pub fn set_training_groups_internal(
     state: &StateManager,
     groups: Vec<domain::team::TrainingGroup>,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let team = user_team_mut(game)?;
-        team.training_groups = groups;
-
-        Ok(())
-    })
+    ofm_app::squad::set_training_groups(state, groups)
 }
 
 #[tauri::command]
@@ -239,31 +134,7 @@ pub fn set_player_training_focus_internal(
         "[cmd] set_player_training_focus: player={}, focus={:?}",
         player_id, focus
     );
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        let training_focus = focus.and_then(|f| match f {
-            "Physical" => Some(domain::team::TrainingFocus::Physical),
-            "Technical" => Some(domain::team::TrainingFocus::Technical),
-            "Tactical" => Some(domain::team::TrainingFocus::Tactical),
-            "Defending" => Some(domain::team::TrainingFocus::Defending),
-            "Attacking" => Some(domain::team::TrainingFocus::Attacking),
-            "Recovery" => Some(domain::team::TrainingFocus::Recovery),
-            _ => None,
-        });
-
-        if let Some(player) = game
-            .players
-            .iter_mut()
-            .find(|p| p.id == player_id && p.team_id.as_deref() == Some(team_id.as_str()))
-        {
-            player.training_focus = training_focus;
-        } else {
-            return Err("be.error.playerNotFound".to_string());
-        }
-
-        Ok(())
-    })
+    ofm_app::squad::set_player_training_focus(state, player_id, focus)
 }
 
 #[tauri::command]
@@ -284,43 +155,7 @@ pub fn set_player_squad_role_internal(
         "[cmd] set_player_squad_role: player={}, squad_role={}",
         player_id, squad_role
     );
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-        let target_role =
-            parse_squad_role(squad_role).ok_or("be.error.invalidSquadRole".to_string())?;
-        let current_date = game.clock.current_date.date_naive();
-
-        let player_index = game
-            .players
-            .iter()
-            .position(|player| player.id == player_id)
-            .ok_or("be.error.playerNotFound".to_string())?;
-
-        if game.players[player_index].team_id.as_deref() != Some(team_id.as_str()) {
-            return Err("be.error.playerNotInSquad".to_string());
-        }
-
-        if matches!(target_role, domain::player::SquadRole::Youth) {
-            let age = player_age_on(current_date, &game.players[player_index].date_of_birth)
-                .ok_or("be.error.invalidDateOfBirth".to_string())?;
-            if age > 21 {
-                return Err("be.error.youthAcademyOverage".to_string());
-            }
-        }
-
-        // Drop the player from the XI first. It is the only step here that can
-        // fail, and mutate_active_game mutates the live game, so doing it after
-        // the squad-role write would leave that write in place on an error.
-        if matches!(target_role, domain::player::SquadRole::Youth) {
-            user_team_mut(game)?
-                .starting_xi_ids
-                .retain(|id| id != player_id);
-        }
-
-        game.players[player_index].squad_role = target_role;
-
-        Ok(())
-    })
+    ofm_app::squad::set_player_squad_role(state, player_id, squad_role)
 }
 
 #[tauri::command]
@@ -336,18 +171,7 @@ pub fn auto_select_set_pieces_internal(
     state: &StateManager,
     player_ids: &[String],
 ) -> Result<serde_json::Value, String> {
-    state
-        .get_game(|game| {
-            let (captain, penalty, free_kick, corner) =
-                ofm_core::live_match_manager::auto_select_set_pieces(game, player_ids);
-            serde_json::json!({
-                "captain": captain,
-                "penalty_taker": penalty,
-                "free_kick_taker": free_kick,
-                "corner_taker": corner,
-            })
-        })
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())
+    ofm_app::squad::auto_select_set_pieces(state, player_ids)
 }
 
 pub fn assign_jersey_number_internal(
@@ -355,32 +179,7 @@ pub fn assign_jersey_number_internal(
     player_id: &str,
     jersey_number: Option<u8>,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        if let Some(n) = jersey_number {
-            if !(1..=99).contains(&n) {
-                return Err("be.error.jerseyNumberOutOfRange".to_string());
-            }
-            let conflict = game.players.iter().any(|p| {
-                p.id != player_id
-                    && p.team_id.as_deref() == Some(team_id.as_str())
-                    && p.jersey_number == Some(n)
-            });
-            if conflict {
-                return Err("be.error.jerseyNumberTaken".to_string());
-            }
-        }
-
-        let player = game
-            .players
-            .iter_mut()
-            .find(|p| p.id == player_id && p.team_id.as_deref() == Some(team_id.as_str()))
-            .ok_or("be.error.playerNotFound".to_string())?;
-
-        player.jersey_number = jersey_number;
-        Ok(())
-    })
+    ofm_app::squad::assign_jersey_number(state, player_id, jersey_number)
 }
 
 #[tauri::command]
@@ -400,22 +199,7 @@ pub fn set_team_kit_pattern_internal(
     state: &StateManager,
     kit_pattern: domain::team::KitPattern,
 ) -> Result<Game, String> {
-    mutate_active_game(state, |game| {
-        if game.season_context.phase != domain::season::SeasonPhase::Preseason {
-            return Err("be.error.kitChangesLockedInSeason".to_string());
-        }
-
-        let team_id = user_team_id(game)?;
-
-        let team = game
-            .teams
-            .iter_mut()
-            .find(|t| t.id == team_id)
-            .ok_or("be.error.teamNotFound".to_string())?;
-
-        team.kit_pattern = kit_pattern;
-        Ok(())
-    })
+    ofm_app::squad::set_team_kit_pattern(state, kit_pattern)
 }
 
 #[tauri::command]
@@ -425,169 +209,6 @@ pub fn set_team_kit_pattern(
 ) -> Result<Game, String> {
     info!("[cmd] set_team_kit_pattern: {:?}", kit_pattern);
     set_team_kit_pattern_internal(&state, kit_pattern)
-}
-
-/// Drop any assigned player function (role) that is no longer valid for the
-/// granular field position the player now occupies in the starting XI.
-///
-/// The backend only tracks coarse position buckets on `player.position`, so the
-/// granular slot is derived from the team's formation + starting XI order (the
-/// same mapping the UI uses). This keeps player functions dependent on the
-/// player's *current* field position: e.g. a striker's `Poacher` is cleared
-/// when they are moved into a defensive slot.
-fn reconcile_player_roles(game: &mut Game, team_id: &str) {
-    // Natural position of every player on the team, for validating roles of
-    // players who are not in the starting XI (bench players have no slot).
-    let natural_positions: std::collections::HashMap<String, domain::player::Position> = game
-        .players
-        .iter()
-        .filter(|p| p.team_id.as_deref() == Some(team_id))
-        .map(|p| (p.id.clone(), p.natural_position.clone()))
-        .collect();
-
-    let Some(team) = game.teams.iter_mut().find(|t| t.id == team_id) else {
-        return;
-    };
-    if team.player_roles.is_empty() {
-        return;
-    }
-
-    let slots = ofm_core::player_rating::formation_slots(&team.formation);
-    // Validate EVERY assigned role, not just starters: a role that was valid in
-    // a player's slot must be cleared once they are benched (validated against
-    // their natural position there), otherwise the stale assignment persists and
-    // leaks back into match simulation.
-    let invalid: Vec<String> = team
-        .player_roles
-        .iter()
-        .filter_map(|(player_id, role)| {
-            let position = team
-                .starting_xi_ids
-                .iter()
-                .position(|id| id == player_id)
-                .and_then(|slot_index| slots.get(slot_index).cloned())
-                .or_else(|| natural_positions.get(player_id).cloned())?;
-            if role_valid_for_position(role, &position) {
-                None
-            } else {
-                Some(player_id.clone())
-            }
-        })
-        .collect();
-
-    for player_id in invalid {
-        team.player_roles.remove(&player_id);
-    }
-}
-
-fn role_valid_for_position(
-    role: &domain::team::PlayerRole,
-    pos: &domain::player::Position,
-) -> bool {
-    use domain::player::Position as P;
-    use domain::team::PlayerRole as R;
-    match pos {
-        P::Goalkeeper => matches!(role, R::Standard | R::BallPlayingKeeper | R::SweeperKeeper),
-        P::CenterBack => matches!(
-            role,
-            R::Standard | R::Stopper | R::CoverCB | R::BallPlayingCB
-        ),
-        P::RightBack | P::LeftBack | P::RightWingBack | P::LeftWingBack => {
-            matches!(
-                role,
-                R::Standard | R::AttackingFB | R::DefensiveFB | R::InvertedFB | R::WingBack
-            )
-        }
-        P::DefensiveMidfielder => {
-            matches!(
-                role,
-                R::Standard | R::AnchorMan | R::BallWinner | R::DeepLyingPlaymaker
-            )
-        }
-        P::CentralMidfielder => {
-            matches!(role, R::Standard | R::BoxToBox | R::Carrilero | R::Mezzala)
-        }
-        P::AttackingMidfielder => {
-            matches!(role, R::Standard | R::AdvancedPlaymaker | R::ShadowStriker)
-        }
-        P::RightMidfielder | P::LeftMidfielder | P::RightWinger | P::LeftWinger => {
-            matches!(
-                role,
-                R::Standard | R::WideForward | R::InsideForward | R::InvertedWinger
-            )
-        }
-        P::Striker => matches!(
-            role,
-            R::Standard
-                | R::Poacher
-                | R::TargetMan
-                | R::DeepLyingForward
-                | R::False9
-                | R::PressingForward
-                | R::CompleteForward
-        ),
-        // Legacy coarse-bucket positions: allow all roles in the broad group
-        P::Defender => !matches!(
-            role,
-            R::BallPlayingKeeper
-                | R::SweeperKeeper
-                | R::AnchorMan
-                | R::BallWinner
-                | R::DeepLyingPlaymaker
-                | R::BoxToBox
-                | R::Carrilero
-                | R::Mezzala
-                | R::AdvancedPlaymaker
-                | R::ShadowStriker
-                | R::WideForward
-                | R::InsideForward
-                | R::InvertedWinger
-                | R::Poacher
-                | R::TargetMan
-                | R::DeepLyingForward
-                | R::False9
-                | R::PressingForward
-                | R::CompleteForward
-        ),
-        P::Midfielder => !matches!(
-            role,
-            R::BallPlayingKeeper
-                | R::SweeperKeeper
-                | R::Stopper
-                | R::CoverCB
-                | R::BallPlayingCB
-                | R::AttackingFB
-                | R::DefensiveFB
-                | R::InvertedFB
-                | R::WingBack
-                | R::Poacher
-                | R::TargetMan
-                | R::DeepLyingForward
-                | R::False9
-                | R::PressingForward
-                | R::CompleteForward
-        ),
-        P::Forward => !matches!(
-            role,
-            R::BallPlayingKeeper
-                | R::SweeperKeeper
-                | R::Stopper
-                | R::CoverCB
-                | R::BallPlayingCB
-                | R::AttackingFB
-                | R::DefensiveFB
-                | R::InvertedFB
-                | R::WingBack
-                | R::AnchorMan
-                | R::BallWinner
-                | R::DeepLyingPlaymaker
-                | R::BoxToBox
-                | R::Carrilero
-                | R::Mezzala
-                | R::AdvancedPlaymaker
-                | R::ShadowStriker
-        ),
-    }
 }
 
 #[tauri::command]
@@ -604,43 +225,11 @@ pub fn set_player_role_internal(
     player_id: String,
     role: Option<String>,
 ) -> Result<Game, String> {
-    info!("[cmd] set_player_role: player={} role={:?}", player_id, role);
-    mutate_active_game(state, |game| {
-        let team_id = user_team_id(game)?;
-
-        // Validate the role against where the player is actually deployed (the
-        // granular slot from formation + starting XI), falling back to their
-        // natural position when they are not in the starting XI. Using the
-        // deployed slot keeps the validator in agreement with the role options
-        // the UI offers and fixes spurious rejections (issue #257).
-        let natural_position = game
-            .players
-            .iter()
-            .find(|p| p.id == player_id && p.team_id.as_deref() == Some(&team_id))
-            .map(|p| p.natural_position.clone())
-            .ok_or_else(|| "be.error.playerNotOnTeam".to_string())?;
-        let team = user_team_mut(game)?;
-        let validation_position =
-            ofm_core::player_rating::deployed_position(team, &player_id)
-                .unwrap_or(natural_position);
-
-        match role {
-            Some(r) => {
-                let role_enum = r
-                    .parse::<domain::team::PlayerRole>()
-                    .map_err(|_| "be.error.invalidPlayerRole".to_string())?;
-                if !role_valid_for_position(&role_enum, &validation_position) {
-                    return Err("be.error.roleNotValidForPosition".to_string());
-                }
-                team.player_roles.insert(player_id.clone(), role_enum);
-            }
-            None => {
-                team.player_roles.remove(&player_id);
-            }
-        }
-
-        Ok(())
-    })
+    info!(
+        "[cmd] set_player_role: player={} role={:?}",
+        player_id, role
+    );
+    ofm_app::squad::set_player_role(state, player_id, role)
 }
 
 // One `Option<String>` per tactical dial: this is the IPC signature the UI sends,
@@ -660,77 +249,28 @@ pub fn set_tactics_phase(
     counter_press_duration: Option<String>,
     break_speed: Option<String>,
 ) -> Result<Game, String> {
-    use domain::team::*;
     info!("[cmd] set_tactics_phase");
-    mutate_active_game(&state, |game| {
-        let team = user_team_mut(game)?;
-        let p = &mut team.tactics_phase;
-        if let Some(v) = build_up_style {
-            p.build_up_style = match v.as_str() {
-                "Short" => BuildUpStyle::Short,
-                "Long" => BuildUpStyle::Long,
-                _ => BuildUpStyle::Mixed,
-            };
-        }
-        if let Some(v) = width {
-            p.width = match v.as_str() {
-                "Narrow" => PitchWidth::Narrow,
-                "Wide" => PitchWidth::Wide,
-                _ => PitchWidth::Normal,
-            };
-        }
-        if let Some(v) = tempo {
-            p.tempo = match v.as_str() {
-                "Patient" => Tempo::Patient,
-                _ => Tempo::Direct,
-            };
-        }
-        if let Some(v) = defensive_line {
-            p.defensive_line = match v.as_str() {
-                "VeryLow" => DefensiveLine::VeryLow,
-                "Low" => DefensiveLine::Low,
-                "High" => DefensiveLine::High,
-                _ => DefensiveLine::Medium,
-            };
-        }
-        if let Some(v) = pressing_intensity {
-            p.pressing_intensity = match v.as_str() {
-                "Passive" => PressingIntensity::Passive,
-                "Aggressive" => PressingIntensity::Aggressive,
-                _ => PressingIntensity::Medium,
-            };
-        }
-        if let Some(v) = defensive_shape {
-            p.defensive_shape = match v.as_str() {
-                "Stretched" => DefensiveShape::Stretched,
-                "Compact" => DefensiveShape::Compact,
-                _ => DefensiveShape::Normal,
-            };
-        }
-        if let Some(v) = marking_style {
-            p.marking_style = match v.as_str() {
-                "ManToMan" => MarkingStyle::ManToMan,
-                "Mixed" => MarkingStyle::Mixed,
-                _ => MarkingStyle::Zonal,
-            };
-        }
-        if let Some(v) = counter_press_duration {
-            p.counter_press_duration = match v.as_str() {
-                "Short" => CounterPressDuration::Short,
-                "Long" => CounterPressDuration::Long,
-                _ => CounterPressDuration::None,
-            };
-        }
-        if let Some(v) = break_speed {
-            p.break_speed = match v.as_str() {
-                "Slow" => BreakSpeed::Slow,
-                "Fast" => BreakSpeed::Fast,
-                _ => BreakSpeed::Medium,
-            };
-        }
+    set_tactics_phase_internal(
+        &state,
+        ofm_app::squad::TacticsPhasePatch {
+            build_up_style,
+            width,
+            tempo,
+            defensive_line,
+            pressing_intensity,
+            defensive_shape,
+            marking_style,
+            counter_press_duration,
+            break_speed,
+        },
+    )
+}
 
-        Ok(())
-    })
+pub fn set_tactics_phase_internal(
+    state: &StateManager,
+    patch: ofm_app::squad::TacticsPhasePatch,
+) -> Result<Game, String> {
+    ofm_app::squad::set_tactics_phase(state, patch)
 }
 
 #[cfg(test)]
@@ -744,6 +284,7 @@ mod tests {
     use domain::player::{Player, PlayerAttributes, Position, SquadRole};
     use domain::team::Team;
     use domain::team::TrainingFocus;
+    use ofm_app::squad::{reconcile_player_roles, role_valid_for_position};
     use ofm_core::clock::GameClock;
     use ofm_core::game::Game;
     use ofm_core::state::StateManager;
@@ -906,12 +447,11 @@ mod tests {
             team.formation = "4-4-2".to_string();
             // Slot 0 in 4-4-2 is the Goalkeeper; a striker function is invalid there.
             team.starting_xi_ids = vec!["player-1".to_string()];
-            team
-                .player_roles
+            team.player_roles
                 .insert("player-1".to_string(), PlayerRole::Poacher);
         }
 
-        super::reconcile_player_roles(&mut game, "team-1");
+        reconcile_player_roles(&mut game, "team-1");
 
         assert!(!game.teams[0].player_roles.contains_key("player-1"));
     }
@@ -926,12 +466,11 @@ mod tests {
             team.formation = "4-4-2".to_string();
             // Standard is valid for every position and must be preserved.
             team.starting_xi_ids = vec!["player-1".to_string()];
-            team
-                .player_roles
+            team.player_roles
                 .insert("player-1".to_string(), PlayerRole::Standard);
         }
 
-        super::reconcile_player_roles(&mut game, "team-1");
+        reconcile_player_roles(&mut game, "team-1");
 
         assert_eq!(
             game.teams[0].player_roles.get("player-1"),
@@ -950,12 +489,11 @@ mod tests {
             // player-1 (a natural Forward) is benched; a centre-back function is
             // invalid for their natural position and must be cleared.
             team.starting_xi_ids = vec![];
-            team
-                .player_roles
+            team.player_roles
                 .insert("player-1".to_string(), PlayerRole::Stopper);
         }
 
-        super::reconcile_player_roles(&mut game, "team-1");
+        reconcile_player_roles(&mut game, "team-1");
 
         assert!(!game.teams[0].player_roles.contains_key("player-1"));
     }
@@ -970,12 +508,11 @@ mod tests {
             team.formation = "4-4-2".to_string();
             // A forward function is valid for a benched forward and is preserved.
             team.starting_xi_ids = vec![];
-            team
-                .player_roles
+            team.player_roles
                 .insert("player-1".to_string(), PlayerRole::Poacher);
         }
 
-        super::reconcile_player_roles(&mut game, "team-1");
+        reconcile_player_roles(&mut game, "team-1");
 
         assert_eq!(
             game.teams[0].player_roles.get("player-1"),
@@ -1021,21 +558,21 @@ mod tests {
 
         // A full-back role is valid at the RB slot even though the player's
         // natural position is Forward (the issue #257 repro).
-        let result =
-            set_player_role_internal(&state, "player-1".to_string(), Some("DefensiveFB".to_string()))
-                .expect("DefensiveFB is valid at the RB slot");
+        let result = set_player_role_internal(
+            &state,
+            "player-1".to_string(),
+            Some("DefensiveFB".to_string()),
+        )
+        .expect("DefensiveFB is valid at the RB slot");
         assert_eq!(
             result.teams[0].player_roles.get("player-1"),
             Some(&PlayerRole::DefensiveFB)
         );
 
         // A midfield role is not valid at the RB slot.
-        let error = set_player_role_internal(
-            &state,
-            "player-1".to_string(),
-            Some("BoxToBox".to_string()),
-        )
-        .expect_err("BoxToBox is not valid at the RB slot");
+        let error =
+            set_player_role_internal(&state, "player-1".to_string(), Some("BoxToBox".to_string()))
+                .expect_err("BoxToBox is not valid at the RB slot");
         assert_eq!(error, "be.error.roleNotValidForPosition");
     }
 
@@ -1081,15 +618,32 @@ mod tests {
         // One representative per granular branch (FB and wide-mid positions share
         // a branch in role_valid_for_position).
         let canonical: &[(P, &[R])] = &[
-            (P::Goalkeeper, &[R::Standard, R::BallPlayingKeeper, R::SweeperKeeper]),
-            (P::CenterBack, &[R::Standard, R::Stopper, R::CoverCB, R::BallPlayingCB]),
+            (
+                P::Goalkeeper,
+                &[R::Standard, R::BallPlayingKeeper, R::SweeperKeeper],
+            ),
+            (
+                P::CenterBack,
+                &[R::Standard, R::Stopper, R::CoverCB, R::BallPlayingCB],
+            ),
             (
                 P::RightBack,
-                &[R::Standard, R::AttackingFB, R::DefensiveFB, R::InvertedFB, R::WingBack],
+                &[
+                    R::Standard,
+                    R::AttackingFB,
+                    R::DefensiveFB,
+                    R::InvertedFB,
+                    R::WingBack,
+                ],
             ),
             (
                 P::DefensiveMidfielder,
-                &[R::Standard, R::AnchorMan, R::BallWinner, R::DeepLyingPlaymaker],
+                &[
+                    R::Standard,
+                    R::AnchorMan,
+                    R::BallWinner,
+                    R::DeepLyingPlaymaker,
+                ],
             ),
             (
                 P::CentralMidfielder,
@@ -1101,7 +655,12 @@ mod tests {
             ),
             (
                 P::RightMidfielder,
-                &[R::Standard, R::WideForward, R::InsideForward, R::InvertedWinger],
+                &[
+                    R::Standard,
+                    R::WideForward,
+                    R::InsideForward,
+                    R::InvertedWinger,
+                ],
             ),
             (
                 P::Striker,
@@ -1168,7 +727,7 @@ mod tests {
             for role in &all_roles {
                 let want = expected.contains(role);
                 assert_eq!(
-                    super::role_valid_for_position(role, pos),
+                    role_valid_for_position(role, pos),
                     want,
                     "role {:?} at {:?}: expected valid={}",
                     role,

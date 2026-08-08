@@ -1,62 +1,9 @@
-use domain::team::Team;
-use ofm_core::game::Game;
-use ofm_core::state::StateManager;
-
-const NO_ACTIVE_GAME: &str = "be.error.noActiveGameSession";
-const NO_TEAM_ASSIGNED: &str = "be.error.noTeamAssigned";
-const TEAM_NOT_FOUND: &str = "be.error.teamNotFound";
-
-/// The id of the club the player currently manages.
-pub fn user_team_id(game: &Game) -> Result<String, String> {
-    game.manager
-        .team_id
-        .clone()
-        .ok_or_else(|| NO_TEAM_ASSIGNED.to_string())
-}
-
-/// The club the player currently manages, borrowed for mutation.
-///
-/// Prefer this over hand-rolling `manager.team_id` + `teams.iter_mut().find()`.
-/// Written out by hand the lookup is easy to end with `if let Some(team)`, which
-/// leaves the command returning `Ok` having changed nothing when the id does not
-/// match a club — a silent no-op the UI reports as success.
-pub fn user_team_mut(game: &mut Game) -> Result<&mut Team, String> {
-    let team_id = user_team_id(game)?;
-
-    game.teams
-        .iter_mut()
-        .find(|team| team.id == team_id)
-        .ok_or_else(|| TEAM_NOT_FOUND.to_string())
-}
-
-/// Mutate the active game in place and return a single clone for the response.
-///
-/// Replaces the pervasive `get_game(|g| g.clone())` → mutate → `set_game(clone)`
-/// pattern, which deep-cloned the entire world (440 teams, ~9,680 players)
-/// *twice* per command. Here the world is borrowed and mutated in place, then
-/// cloned once for serialization back to the UI.
-///
-/// The closure performs validation **before** mutation: because it mutates the
-/// live game rather than a throwaway clone, any change made before it returns
-/// `Err` would persist. Existing callers already validate up front.
-pub fn mutate_active_game<F>(state: &StateManager, mutate: F) -> Result<Game, String>
-where
-    F: FnOnce(&mut Game) -> Result<(), String>,
-{
-    state
-        .update_game(|game| {
-            mutate(game)?;
-            Ok(game.clone())
-        })
-        .unwrap_or_else(|| Err(NO_ACTIVE_GAME.to_string()))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{user_team_id, user_team_mut};
     use chrono::{TimeZone, Utc};
     use domain::manager::Manager;
     use domain::team::Team;
+    use ofm_app::squad::{user_team_id, user_team_mut};
     use ofm_core::clock::GameClock;
     use ofm_core::game::Game;
 

@@ -7,7 +7,10 @@ import { createPlayer, createTeam } from "../test-utils/factories";
 import { ThemeProvider } from "../context/ThemeContext";
 import TeamSelection from "./TeamSelection";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(),
+  isTauri: vi.fn(() => true),
+}));
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),

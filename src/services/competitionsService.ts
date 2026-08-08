@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 import type { LeagueData, WorldCupChampionData } from "../store/types";
 
 export interface PlayerNameEntry {
@@ -20,5 +20,5 @@ export interface CompetitionsView {
 }
 
 export async function fetchCompetitionsView(): Promise<CompetitionsView> {
-  return invoke<CompetitionsView>("get_competitions_view", { query: {} });
+  return httpRequest<CompetitionsView>("/api/v1/competitions");
 }

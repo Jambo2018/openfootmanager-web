@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 import type { NewsArticle } from "../store/types";
 
 export interface NewsFeed {
@@ -8,5 +8,5 @@ export interface NewsFeed {
 }
 
 export async function fetchNewsFeed(): Promise<NewsFeed> {
-  return invoke<NewsFeed>("get_news_feed", { query: {} });
+  return httpRequest<NewsFeed>("/api/v1/news");
 }

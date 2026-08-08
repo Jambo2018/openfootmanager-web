@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { GameStateData } from "../../store/gameStore";
 import { MatchSnapshot } from "./types";
 import { Badge, ThemeToggle } from "../ui";
 import { ChevronRight, Mic, MessageSquare } from "lucide-react";
+import { submitPressConference } from "../../services/matchInteractionService";
 
 interface PressConferenceProps {
   snapshot: MatchSnapshot;
@@ -333,10 +333,7 @@ export default function PressConference({
         prerenderedBody = t("match.pressReport.bodyNone", { team: userTeamName, result: resultStr });
       }
 
-      const result = await invoke<{
-        game: GameStateData;
-        morale_delta: number;
-      }>("submit_press_conference", {
+      const result = await submitPressConference({
         answers: payloads,
         homeTeam: snapshot.home_team.name,
         awayTeam: snapshot.away_team.name,

@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-
+import { httpRequest } from "../api/httpClient";
 import type { GameStateData } from "../store/gameStore";
 import type { ScoutingAssignment, StaffData, YouthScoutingAssignment } from "../store/types";
 
@@ -11,13 +10,21 @@ export interface StaffSlice {
 }
 
 export async function getStaff(teamId: string): Promise<StaffSlice> {
-  return invoke<StaffSlice>("get_staff", { teamId });
+  return httpRequest<StaffSlice>(
+    `/api/v1/teams/${encodeURIComponent(teamId)}/staff`,
+  );
 }
 
 export async function hireStaff(staffId: string): Promise<GameStateData> {
-  return invoke<GameStateData>("hire_staff", { staffId });
+  return httpRequest<GameStateData>(
+    `/api/v1/staff/${encodeURIComponent(staffId)}/hire`,
+    { method: "POST" },
+  );
 }
 
 export async function releaseStaff(staffId: string): Promise<GameStateData> {
-  return invoke<GameStateData>("release_staff", { staffId });
+  return httpRequest<GameStateData>(
+    `/api/v1/staff/${encodeURIComponent(staffId)}`,
+    { method: "DELETE" },
+  );
 }

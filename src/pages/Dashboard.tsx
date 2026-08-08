@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { applyExtraTranslations } from "../lib/extraTranslations";
 import type { JSX } from "react";
 import { useNavigate } from "react-router-dom";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { listen } from "@tauri-apps/api/event";
 import type { MatchModeType } from "../hooks/useAdvanceTime";
 import { useGameStore } from "../store/gameStore";
 import type { GameStateData, PlayerSelectionOptions } from "../store/gameStore";
@@ -56,6 +53,13 @@ import {
   getBackgroundPortraitPrewarmKey,
   queueBackgroundPortraitPrewarm,
 } from "../services/portraitService";
+import {
+  exitToMenu,
+  getActiveGame,
+  getActiveSaveId,
+  saveActiveGame,
+} from "../services/saveService";
+import { getSessionState } from "../services/sessionService";
 
 const CLUB_TABS = new Set(["Squad", "Tactics", "Training", "Staff", "Scouting", "Youth", "Finances", "Transfers"]);
 
@@ -89,6 +93,7 @@ export default function Dashboard(): JSX.Element {
     gameState,
     sessionState,
     setGameState,
+    setSessionState,
     clearGame,
     isDirty,
     markClean,
@@ -119,9 +124,10 @@ export default function Dashboard(): JSX.Element {
   const [squadListSortState, setSquadListSortState] =
     useState<SquadListSortState>(DEFAULT_SQUAD_LIST_SORT_STATE);
   const loadActiveGameState = useCallback(async () => {
-    const [stateResult, saveIdResult] = await Promise.allSettled([
-      invoke<GameStateData>("get_active_game"),
-      invoke<string | null>("get_active_save_id"),
+    const [stateResult, saveIdResult, sessionResult] = await Promise.allSettled([
+      getActiveGame(),
+      getActiveSaveId(),
+      getSessionState(),
     ]);
 
     if (stateResult.status === "rejected") {
@@ -137,7 +143,11 @@ export default function Dashboard(): JSX.Element {
     } else {
       setActiveSaveId(null);
     }
-  }, [setGameState]);
+
+    if (sessionResult.status === "fulfilled" && sessionResult.value) {
+      setSessionState(sessionResult.value);
+    }
+  }, [setGameState, setSessionState]);
 
   // Fetch initial state
   useEffect(() => {
@@ -156,22 +166,6 @@ export default function Dashboard(): JSX.Element {
 
     fetchState();
   }, [hasActiveGame, loadActiveGameState, navigate]);
-
-  // Refresh state when MCP tools mutate game (backend emits "game-state-changed")
-  useEffect(() => {
-    const unlisten = listen("game-state-changed", async () => {
-      try {
-        await loadActiveGameState();
-      } catch {
-        // Game may have been exited — navigate back to menu
-        clearGame();
-        navigate("/");
-      }
-    });
-    return () => {
-      unlisten.then((fn) => fn());
-    };
-  }, [loadActiveGameState, clearGame, navigate]);
 
   const isUnemployed = gameState?.manager.team_id === null;
   const todayMatchFixture = gameState ? getTodayMatchFixture(gameState) : null;
@@ -296,7 +290,7 @@ export default function Dashboard(): JSX.Element {
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     try {
-      await invoke("save_game");
+      await saveActiveGame();
       markClean();
       setSaveFlash(true);
       setTimeout(() => setSaveFlash(false), 2000);
@@ -309,33 +303,26 @@ export default function Dashboard(): JSX.Element {
 
   // Intercept window close to warn about unsaved changes
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-  const isClosingRef = useRef(false);
   useEffect(() => {
-    const appWindow = getCurrentWindow();
-    const unlisten = appWindow.onCloseRequested(async (event) => {
-      if (isClosingRef.current) return;
-      if (isDirty) {
-        event.preventDefault();
-        setShowCloseConfirm(true);
-      }
-    });
-    return () => {
-      unlisten.then((fn) => fn());
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      event.preventDefault();
+      event.returnValue = "";
     };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty]);
 
   const handleCloseQuit = async (save: boolean) => {
-    isClosingRef.current = true;
     setShowCloseConfirm(false);
     if (save) {
       try {
-        await invoke("save_game");
+        await saveActiveGame();
         markClean();
       } catch (err) {
         console.error("Auto-save on close failed:", err);
       }
     }
-    await getCurrentWindow().destroy();
   };
 
   const MODE_META: Record<MatchModeType, DashboardMatchModeMeta> = {
@@ -389,7 +376,7 @@ export default function Dashboard(): JSX.Element {
 
     setIsExitingToMenu(true);
     try {
-      await invoke("exit_to_menu");
+      await exitToMenu();
       clearGame();
       navigate("/");
     } catch (err) {

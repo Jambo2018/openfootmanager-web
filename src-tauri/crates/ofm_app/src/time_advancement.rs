@@ -1,8 +1,8 @@
 use log::info;
 use serde::{Deserialize, Serialize};
 
-use crate::commands::round_summary::{build_round_summary_dto, RoundSummaryDto};
-use ofm_core::advance_results::{collect_advance_results, AdvanceMatchResult};
+use crate::round_summary::{RoundSummaryDto, build_round_summary_dto};
+use ofm_core::advance_results::{AdvanceMatchResult, collect_advance_results};
 use ofm_core::game::Game;
 use ofm_core::live_match_manager::{self, MatchMode};
 use ofm_core::state::StateManager;
@@ -42,30 +42,41 @@ fn scheduled_user_fixture_index(game: &Game, today: &str) -> Option<(usize, usiz
         {
             continue;
         }
-        if let Some(fixture_index) = competition.fixtures.iter().enumerate().find_map(|(index, fixture)| {
-            if fixture.date == today
-                && fixture.status == domain::league::FixtureStatus::Scheduled
-                && (fixture.home_team_id == *user_team_id || fixture.away_team_id == *user_team_id)
-            {
-                Some(index)
-            } else {
-                None
-            }
-        }) {
+        if let Some(fixture_index) =
+            competition
+                .fixtures
+                .iter()
+                .enumerate()
+                .find_map(|(index, fixture)| {
+                    if fixture.date == today
+                        && fixture.status == domain::league::FixtureStatus::Scheduled
+                        && (fixture.home_team_id == *user_team_id
+                            || fixture.away_team_id == *user_team_id)
+                    {
+                        Some(index)
+                    } else {
+                        None
+                    }
+                })
+        {
             return Some((competition_index, fixture_index));
         }
     }
     let league = game.league.as_ref()?;
-    league.fixtures.iter().enumerate().find_map(|(index, fixture)| {
-        if fixture.date == today
-            && fixture.status == domain::league::FixtureStatus::Scheduled
-            && (fixture.home_team_id == *user_team_id || fixture.away_team_id == *user_team_id)
-        {
-            Some((0, index))
-        } else {
-            None
-        }
-    })
+    league
+        .fixtures
+        .iter()
+        .enumerate()
+        .find_map(|(index, fixture)| {
+            if fixture.date == today
+                && fixture.status == domain::league::FixtureStatus::Scheduled
+                && (fixture.home_team_id == *user_team_id || fixture.away_team_id == *user_team_id)
+            {
+                Some((0, index))
+            } else {
+                None
+            }
+        })
 }
 
 /// Knockout ties get extra time (and, if still level, a shootout) in the live
@@ -141,11 +152,11 @@ pub fn advance_time_with_mode(
                         Some(index),
                         &mut |capture| captures.push(capture),
                     );
-                    if competition_index < game.competitions.len() {
-                        if let Some(updated_competition) = game.league.take() {
-                            game.competitions[competition_index] = updated_competition;
-                            game.sync_legacy_league();
-                        }
+                    if competition_index < game.competitions.len()
+                        && let Some(updated_competition) = game.league.take()
+                    {
+                        game.competitions[competition_index] = updated_competition;
+                        game.sync_legacy_league();
                     }
                     let round_summary =
                         round_context
@@ -201,11 +212,11 @@ pub fn advance_time_with_mode(
                         &report,
                         &mut |capture| captures.push(capture),
                     );
-                    if competition_index < game.competitions.len() {
-                        if let Some(updated_competition) = game.league.take() {
-                            game.competitions[competition_index] = updated_competition;
-                            game.sync_legacy_league();
-                        }
+                    if competition_index < game.competitions.len()
+                        && let Some(updated_competition) = game.league.take()
+                    {
+                        game.competitions[competition_index] = updated_competition;
+                        game.sync_legacy_league();
                     }
 
                     let round_summary =

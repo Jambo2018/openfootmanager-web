@@ -4,7 +4,7 @@
  * Package files are extracted at world load into `<appData>/package-assets/`,
  * and every path is stamped with the package it came from, so a club badge
  * reads `brazil-1962/assets/images/santos.png`. Those live outside the app
- * bundle and can only be loaded through Tauri's asset protocol.
+ * bundle and are served by the same-origin package-assets API.
  *
  * Paths that ship *inside* the app are served from the frontend root instead and
  * must not be rewritten — they are told apart by their first segment.

@@ -8,18 +8,7 @@ import type { CareerStartPhase } from "./CreateManagerForm";
 // Shared types — imported by MainMenu and PackageBuildStep
 // ---------------------------------------------------------------------------
 
-export interface WorldDatabaseInfo {
-  id: string;
-  name: string;
-  description: string;
-  team_count: number;
-  player_count: number;
-  history_mode?: "generated" | "reference" | "hybrid";
-  base_year?: number | null;
-  snapshot_date?: string | null;
-  source: string;
-  path: string;
-}
+export type { WorldDatabaseInfo } from "../../services/worldService";
 
 export interface PackageIssue {
   code: string;

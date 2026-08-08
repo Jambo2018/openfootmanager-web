@@ -5,7 +5,7 @@ import RoundDigestScreen from "./RoundDigestScreen";
 import type { GameStateData } from "../../store/gameStore";
 import type { MatchSnapshot, RoundSummary } from "./types";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), isTauri: () => true }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

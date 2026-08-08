@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { FinanceCashFlowChart } from "./FinanceCashFlowChart";
 import {
   GameStateData,
@@ -19,18 +18,21 @@ import {
   annualAmountToWeeklyCommitment,
   getTeamFinanceSnapshot,
 } from "../../lib/finance";
-import { getFinanceSnapshot } from "../../services/financeService";
+import {
+  getFinanceSnapshot,
+  requestBoardSupport,
+  requestMarketingCampaign,
+  requestSponsorPitch,
+  upgradeFacility,
+} from "../../services/financeService";
+import { resolveMessageAction } from "../../services/inboxService";
+import { delegateRenewals } from "../../services/renewalService";
 import { useTranslation } from "react-i18next";
 import { resolveBackendError, resolveMessage } from "../../utils/backendI18n";
 import {
   type FacilityId,
   type FacilityUpgradeErrorState,
   type TaggedFinanceSnapshotData,
-  type ResolveMessageActionResult,
-  type DelegatedRenewalResponseData,
-  type BoardSupportResponseData,
-  type SponsorPitchResponseData,
-  type MarketingCampaignResponseData,
   DEFAULT_FACILITIES,
   formatSignedAmount,
   boardSupportAvailable,
@@ -366,9 +368,7 @@ function FinancesTabContent({
     setFacilityUpgradeError(null);
     setActionLoading(facility);
     try {
-      const updated = await invoke<GameStateData>("upgrade_facility", {
-        facility,
-      });
+      const updated = await upgradeFacility(facility);
       onGameUpdate?.(updated);
     } catch (error) {
       console.error("Failed to upgrade facility:", error);
@@ -387,9 +387,7 @@ function FinancesTabContent({
     setActionLoading(loadingKey);
 
     try {
-      const response = await invoke<BoardSupportResponseData>(
-        "request_board_support",
-      );
+      const response = await requestBoardSupport();
       onGameUpdate?.(response.game);
       setBoardSupportFeedback({
         tone: "success",
@@ -418,9 +416,7 @@ function FinancesTabContent({
     setActionLoading(loadingKey);
 
     try {
-      const response = await invoke<SponsorPitchResponseData>(
-        "request_sponsor_pitch",
-      );
+      const response = await requestSponsorPitch();
       onGameUpdate?.(response.game);
       setSponsorPitchFeedback({
         tone: "success",
@@ -447,9 +443,7 @@ function FinancesTabContent({
     setActionLoading(loadingKey);
 
     try {
-      const response = await invoke<MarketingCampaignResponseData>(
-        "request_marketing_campaign",
-      );
+      const response = await requestMarketingCampaign();
       onGameUpdate?.(response.game);
       setMarketingCampaignFeedback({
         tone: "success",
@@ -481,13 +475,10 @@ function FinancesTabContent({
     setDelegatedRenewalsSummary(null);
 
     try {
-      const result = await invoke<DelegatedRenewalResponseData>(
-        "delegate_renewals",
-        {
-          playerIds: selectedRiskPlayers.map(({ player }) => player.id),
-          maxWageIncreasePct: 35,
-          maxContractYears: 3,
-        },
+      const result = await delegateRenewals(
+        selectedRiskPlayers.map(({ player }) => player.id),
+        35,
+        3,
       );
       onGameUpdate?.(result.game);
       setDelegatedRenewalsSummary(
@@ -512,14 +503,7 @@ function FinancesTabContent({
     const loadingKey = `sponsor:${messageId}:${optionId}`;
     setActionLoading(loadingKey);
     try {
-      const result = await invoke<ResolveMessageActionResult>(
-        "resolve_message_action",
-        {
-          messageId,
-          actionId,
-          optionId,
-        },
-      );
+      const result = await resolveMessageAction(messageId, actionId, optionId);
       onGameUpdate?.(result.game);
     } catch (error) {
       console.error("Failed to resolve sponsor offer:", error);

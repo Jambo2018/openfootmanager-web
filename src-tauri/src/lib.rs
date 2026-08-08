@@ -5,14 +5,10 @@ use commands::*;
 #[cfg(feature = "mcp")]
 mod mcp_server;
 
-use db::save_manager::SaveManager;
+use ofm_app::AppContext;
+pub use ofm_app::SaveManagerState;
 use ofm_core::state::StateManager;
-use std::sync::{Arc, Mutex};
-
-const SAVE_MANAGER_UNAVAILABLE_ERROR: &str = "be.error.saveManagerUnavailable";
-
-/// Tauri-managed wrapper around SaveManager.
-pub struct SaveManagerState(pub Mutex<SaveManager>);
+use std::sync::Arc;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -46,47 +42,13 @@ pub fn run() {
             let app_data_dir = app
                 .path()
                 .app_data_dir()
-                .map_err(|_| std::io::Error::other(SAVE_MANAGER_UNAVAILABLE_ERROR))?;
-            std::fs::create_dir_all(&app_data_dir)
-                .map_err(|_| std::io::Error::other(SAVE_MANAGER_UNAVAILABLE_ERROR))?;
+                .map_err(|_| std::io::Error::other("be.error.saveManagerUnavailable"))?;
+            let app_context =
+                AppContext::initialize_with_state(&app_data_dir, state_manager.clone())
+                    .map_err(std::io::Error::other)?;
 
-            let saves_dir = app_data_dir.join("saves");
-            let mut save_manager = SaveManager::init(&saves_dir).map_err(std::io::Error::other)?;
-
-            // Run legacy migration if old saves.db exists
-            if db::legacy_migration::has_legacy_db(&app_data_dir) {
-                log::info!("[setup] Legacy saves.db detected, migrating...");
-                match db::legacy_migration::migrate_legacy_saves(&app_data_dir, &mut save_manager) {
-                    Ok(results) => {
-                        let success = results
-                            .iter()
-                            .filter(|r| {
-                                matches!(
-                                    r,
-                                    db::legacy_migration::LegacyMigrationResult::Success { .. }
-                                )
-                            })
-                            .count();
-                        let failed = results
-                            .iter()
-                            .filter(|r| {
-                                matches!(
-                                    r,
-                                    db::legacy_migration::LegacyMigrationResult::Failed { .. }
-                                )
-                            })
-                            .count();
-                        log::info!(
-                            "[setup] Legacy migration complete: {} succeeded, {} failed",
-                            success,
-                            failed
-                        );
-                    }
-                    Err(e) => log::error!("[setup] Legacy migration failed: {}", e),
-                }
-            }
-
-            app.manage(Arc::new(SaveManagerState(Mutex::new(save_manager))));
+            app.manage(app_context.save_manager().clone());
+            app.manage(Arc::new(app_context));
 
             // --- MCP server startup (feature-flagged) ---
             #[cfg(feature = "mcp")]

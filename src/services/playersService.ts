@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 export type PlayerSortKey =
   | "name"
@@ -47,5 +47,8 @@ export interface PlayersPage {
 }
 
 export function fetchPlayersPage(query: PlayersPageQuery): Promise<PlayersPage> {
-  return invoke<PlayersPage>("get_players_page", { query });
+  return httpRequest<PlayersPage>("/api/v1/players/query", {
+    method: "POST",
+    body: JSON.stringify(query),
+  });
 }

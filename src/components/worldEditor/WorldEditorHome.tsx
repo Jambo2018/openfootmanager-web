@@ -1,18 +1,17 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft,
   Package,
   FolderOpen,
-  Folder,
   Loader2,
   Zap,
   Clock,
   ChevronRight,
   Package2,
 } from "lucide-react";
+import { listInstalledPackages } from "../../services/packageService";
 import type { WorldMetaDef } from "../menu/PackageEditor/types";
 import {
   SAMPLE_PACKAGES,
@@ -44,7 +43,6 @@ interface WorldEditorHomeProps {
   recentProjects: RecentProject[];
   onNewPackage: (meta: WorldMetaDef, sample: SamplePackage | null) => void;
   onOpenPackageFile: () => void;
-  onOpenPackageFolder: () => void;
   onOpenRecent: (path: string) => void;
 }
 
@@ -54,7 +52,6 @@ export function WorldEditorHome({
   recentProjects,
   onNewPackage,
   onOpenPackageFile,
-  onOpenPackageFolder,
   onOpenRecent,
 }: WorldEditorHomeProps) {
   const { t } = useTranslation();
@@ -68,7 +65,7 @@ export function WorldEditorHome({
   const [installedPackages, setInstalledPackages] = useState<PackageInfo[]>([]);
 
   useEffect(() => {
-    invoke<PackageInfo[]>("list_installed_packages")
+    listInstalledPackages()
       .then(setInstalledPackages)
       .catch(() => {});
   }, []);
@@ -281,22 +278,6 @@ export function WorldEditorHome({
                 </p>
                 <p className="text-sm text-gray-400 dark:text-gray-500 mt-0.5">
                   {t("worldEditor.openPackageFileDesc")}
-                </p>
-              </div>
-            </button>
-
-            <button
-              onClick={onOpenPackageFolder}
-              disabled={isBusy}
-              className="flex items-center gap-4 w-full p-5 bg-white dark:bg-navy-800 hover:bg-gray-50 dark:hover:bg-navy-700 text-gray-800 dark:text-gray-200 rounded-2xl transition-all duration-200 border border-gray-200 dark:border-navy-600 hover:border-accent-400 dark:hover:border-accent-400 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <Folder className="w-7 h-7 text-accent-500 dark:text-accent-400 flex-shrink-0" />
-              <div className="text-left">
-                <p className="font-heading font-bold text-lg uppercase tracking-wide">
-                  {t("worldEditor.openPackageFolder")}
-                </p>
-                <p className="text-sm text-gray-400 dark:text-gray-500 mt-0.5">
-                  {t("worldEditor.openPackageFolderDesc")}
                 </p>
               </div>
             </button>

@@ -16,9 +16,12 @@ let latestDatePickerOnChange: ((date: string) => void) | null = null;
 const translationState = {
   language: "en",
 };
+const isTauriMock = vi.hoisted(() => vi.fn(() => true));
+const listenMock = vi.hoisted(() => vi.fn(() => Promise.resolve(vi.fn())));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: isTauriMock,
 }));
 
 const openUrlMock = vi.fn();
@@ -33,7 +36,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: vi.fn(() => Promise.resolve(vi.fn())),
+  listen: listenMock,
 }));
 
 vi.mock("react-router-dom", () => ({
@@ -302,6 +305,8 @@ describe("MainMenu", () => {
     localStorage.clear();
     latestDatePickerOnChange = null;
     translationState.language = "en";
+    isTauriMock.mockReturnValue(true);
+    listenMock.mockClear();
     mockedInvoke.mockReset();
     mockedInvoke.mockImplementation(async (command: string) => {
       if (command === "list_installed_packages") {
@@ -342,6 +347,14 @@ describe("MainMenu", () => {
     // unaffected and are reset in beforeEach.
     vi.restoreAllMocks();
     resetCountryResourcesCache();
+  });
+
+  it("does not register a Tauri event listener in a browser", () => {
+    isTauriMock.mockReturnValue(false);
+
+    render(<MainMenu />);
+
+    expect(listenMock).not.toHaveBeenCalled();
   });
 
   it.each(["es", "de", "fr", "it", "pt", "pt-BR"])(
@@ -689,7 +702,13 @@ describe("MainMenu", () => {
   });
 
   it("installs a world package from a picked .ofm file and makes it activatable", async () => {
-    dialogOpenResult = "/tmp/custom-world.ofm";
+    const packageFile = new File(["package"], "custom-world.ofm", {
+      type: "application/octet-stream",
+    });
+    const inputClick = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+      Object.defineProperty(this, "files", { value: [packageFile], configurable: true });
+      this.onchange?.(new Event("change"));
+    });
     let installed = false;
     mockedInvoke.mockImplementation(async (command: string) => {
       if (command === "list_installed_packages") {
@@ -730,7 +749,7 @@ describe("MainMenu", () => {
 
     await waitFor(() => {
       expect(mockedInvoke).toHaveBeenCalledWith("install_package", {
-        path: "/tmp/custom-world.ofm",
+        path: "custom-world.ofm",
       });
     });
 
@@ -745,6 +764,7 @@ describe("MainMenu", () => {
         expect.objectContaining({ packageIds: ["custom-world"] }),
       );
     });
+    inputClick.mockRestore();
   });
 
   it("does not install anything when the file picker is cancelled", async () => {
@@ -881,24 +901,34 @@ describe("MainMenu", () => {
     expect(localStorage.getItem("ofm-generated-history-depth-years")).toBe("12");
   });
 
-  it("opens the Discord invite in the system browser when the Discord link is clicked", async () => {
+  it("opens the Discord invite in a new browser tab", async () => {
+    const openWindow = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<MainMenu />);
 
     const discordButton = await screen.findByRole("button", { name: "menu.openDiscord" });
     fireEvent.click(discordButton);
 
-    expect(openUrlMock).toHaveBeenCalledTimes(1);
-    expect(openUrlMock).toHaveBeenCalledWith("https://discord.gg/2CXaesaukT");
+    expect(openWindow).toHaveBeenCalledWith(
+      "https://discord.gg/2CXaesaukT",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    openWindow.mockRestore();
   });
 
-  it("opens the GitHub repository in the system browser when the GitHub link is clicked", async () => {
+  it("opens the GitHub repository in a new browser tab", async () => {
+    const openWindow = vi.spyOn(window, "open").mockImplementation(() => null);
     render(<MainMenu />);
 
     const githubButton = await screen.findByRole("button", { name: "menu.openGithub" });
     fireEvent.click(githubButton);
 
-    expect(openUrlMock).toHaveBeenCalledTimes(1);
-    expect(openUrlMock).toHaveBeenCalledWith("https://github.com/openfootmanager/openfootmanager");
+    expect(openWindow).toHaveBeenCalledWith(
+      "https://github.com/openfootmanager/openfootmanager",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    openWindow.mockRestore();
   });
 
   describe("profile confirm modal", () => {

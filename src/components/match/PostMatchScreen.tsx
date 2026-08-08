@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { GameStateData } from "../../store/gameStore";
 import {
@@ -17,6 +16,7 @@ import {
   PlayerRatingsPanel,
 } from "./PostMatchHelpers";
 import { PossessionDonut } from "./PostMatchCharts";
+import { applyTeamTalk } from "../../services/matchInteractionService";
 import {
   Trophy,
   TrendingDown,
@@ -190,15 +190,7 @@ export default function PostMatchScreen({
     setTalkPending(true);
     setTalkError(null);
     try {
-      const results = await invoke<
-        {
-          player_id: string;
-          player_name: string;
-          old_morale: number;
-          new_morale: number;
-          delta: number;
-        }[]
-      >("apply_team_talk", { tone: selectedTalk, context });
+      const results = await applyTeamTalk(selectedTalk, context);
       setTalkResults(results);
       setTalkDelivered(true);
     } catch (err) {

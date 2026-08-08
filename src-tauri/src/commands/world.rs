@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use chrono::Datelike;
 use log::{info, warn};
+use std::sync::Arc;
 use tauri::Manager as TauriManager;
 use tauri::State;
 
@@ -8,8 +8,6 @@ use ofm_core::state::StateManager;
 
 const EXPORTED_WORLD_NAME_KEY: &str = "be.msg.world.exportedName";
 const EXPORTED_WORLD_DESCRIPTION_KEY: &str = "be.msg.world.exportedDescription";
-const RANDOM_WORLD_NAME_KEY: &str = "be.msg.world.randomName";
-const RANDOM_WORLD_DESCRIPTION_KEY: &str = "be.msg.world.randomDescription";
 const TEAM_COUNT_PARAM: &str = "teamCount";
 
 fn backend_text_with_param(key: &str, param_name: &str, param_value: impl ToString) -> String {
@@ -103,42 +101,21 @@ pub fn list_world_databases(
     app_handle: tauri::AppHandle,
 ) -> Result<Vec<ofm_core::generator::WorldDatabaseInfo>, String> {
     info!("[cmd] list_world_databases");
-    use ofm_core::generator::WorldDatabaseInfo;
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?;
+    let paths = ofm_app::AppPaths::from_data_dir(app_data_dir);
+    let bundled_dir = app_handle
+        .path()
+        .resource_dir()
+        .ok()
+        .map(|directory| directory.join("databases"));
 
-    // Always include the built-in random option. Counts mirror the standard
-    // generation config used by generate_world_data(None): 440 clubs with
-    // 22-man squads (= 9,680 players). Keep in sync if that config changes.
-    let mut databases = vec![WorldDatabaseInfo {
-        id: "random".to_string(),
-        name: RANDOM_WORLD_NAME_KEY.to_string(),
-        description: backend_text_with_param(RANDOM_WORLD_DESCRIPTION_KEY, TEAM_COUNT_PARAM, 440),
-        team_count: 440,
-        player_count: 9_680,
-        history_mode: "generated".to_string(),
-        base_year: None,
-        snapshot_date: None,
-        source: "builtin".to_string(),
-        path: String::new(),
-    }];
-
-    // Scan bundled databases directory (next to the executable / in resources)
-    if let Ok(resource_dir) = app_handle.path().resource_dir() {
-        let bundled_dir = resource_dir.join("databases");
-        let mut bundled = ofm_core::generator::scan_world_databases(&bundled_dir);
-        for db in &mut bundled {
-            db.source = "builtin".to_string();
-        }
-        databases.extend(bundled);
-    }
-
-    // Scan user databases directory in app data
-    if let Ok(app_data_dir) = app_handle.path().app_data_dir() {
-        let user_dir = app_data_dir.join("databases");
-        let user_dbs = ofm_core::generator::scan_world_databases(&user_dir);
-        databases.extend(user_dbs);
-    }
-
-    Ok(databases)
+    Ok(ofm_app::world::list_world_databases(
+        &paths,
+        bundled_dir.as_deref(),
+    ))
 }
 
 /// Export the current world data to a JSON file so it can be shared/reused.
@@ -186,9 +163,7 @@ fn packages_dir(app_handle: &tauri::AppHandle) -> Result<std::path::PathBuf, Str
     Ok(app_data_dir.join("packages"))
 }
 
-fn package_info_from_path(
-    path: &std::path::Path,
-) -> Option<ofm_core::generator::PackageInfo> {
+fn package_info_from_path(path: &std::path::Path) -> Option<ofm_core::generator::PackageInfo> {
     let meta = ofm_core::generator::read_package_manifest_from_ofm(path)?;
     let id = if meta.id.is_empty() {
         path.file_stem()
@@ -203,7 +178,9 @@ fn package_info_from_path(
     if !errors.is_empty() {
         return None;
     }
-    let logo_data_url = meta.logo.as_deref()
+    let logo_data_url = meta
+        .logo
+        .as_deref()
         .and_then(|logo| ofm_core::generator::read_logo_from_ofm(path, logo));
     Some(ofm_core::generator::PackageInfo {
         id,
@@ -232,9 +209,7 @@ pub fn install_package(
     let src = std::path::Path::new(&path);
 
     // Reject archives that exceed the on-disk size limit before doing any I/O.
-    let src_size = std::fs::metadata(src)
-        .map(|m| m.len())
-        .unwrap_or(0);
+    let src_size = std::fs::metadata(src).map(|m| m.len()).unwrap_or(0);
     if src_size > ofm_core::generator::MAX_ARCHIVE_BYTES {
         return Err("be.error.package.archiveTooLarge".to_string());
     }
@@ -296,7 +271,9 @@ pub fn install_package(
         extract_assets_for_package(&dest, &assets_root, &id);
     }
 
-    let logo_data_url = meta.logo.as_deref()
+    let logo_data_url = meta
+        .logo
+        .as_deref()
         .and_then(|logo| ofm_core::generator::read_logo_from_ofm(&dest, logo));
     Ok(ofm_core::generator::PackageInfo {
         id,
@@ -348,43 +325,17 @@ pub fn list_installed_packages(
 /// the message the install dialog shows. That message names the id, because the
 /// previous generic "invalid package" gave a modder nothing to act on (#414).
 pub(crate) fn validate_package_id(id: &str) -> Result<(), String> {
-    if ofm_core::generator::is_valid_package_id(id) {
-        return Ok(());
-    }
-    Err(format!(
-        "be.error.package.invalidPackageId?id={}",
-        encode_param_value(id)
-    ))
-}
-
-/// Percent-encode the characters that would otherwise be read as query-string
-/// structure by `parseBackendMessage` (`src/utils/backendI18n.ts`), which splits
-/// on `?` and hands the rest to `URLSearchParams`.
-///
-/// Only these five matter: `%` first so its own escapes are not re-encoded, then
-/// the separators, then `+` — which `URLSearchParams` decodes to a space. A
-/// package id is author-controlled text, so it can contain any of them.
-fn encode_param_value(value: &str) -> String {
-    value
-        .replace('%', "%25")
-        .replace('&', "%26")
-        .replace('=', "%3D")
-        .replace('?', "%3F")
-        .replace('+', "%2B")
+    ofm_app::world::validate_package_id(id)
 }
 
 /// Remove an installed package by id.
 #[tauri::command]
-pub fn uninstall_package(
-    app_handle: tauri::AppHandle,
-    id: String,
-) -> Result<(), String> {
+pub fn uninstall_package(app_handle: tauri::AppHandle, id: String) -> Result<(), String> {
     info!("[cmd] uninstall_package: id={}", id);
     validate_package_id(&id)?;
     let dest = packages_dir(&app_handle)?.join(format!("{id}.ofm"));
     if dest.exists() {
-        std::fs::remove_file(&dest)
-            .map_err(|_| "be.error.package.installFailed".to_string())?;
+        std::fs::remove_file(&dest).map_err(|_| "be.error.package.installFailed".to_string())?;
     }
     // The archive is not the only thing on disk: its artwork was extracted
     // alongside it at world load. Leaving that behind would accumulate an
@@ -479,29 +430,14 @@ pub fn check_package_stack(
     Ok(conflicts)
 }
 
-/// A selectable football nation, mirrored from the backend's combined nation
-/// catalog (`all_nations()` — World Cup pool + wider FIFA membership).
-#[derive(serde::Serialize, serde::Deserialize, Debug, Clone)]
-pub struct NationInfo {
-    pub code: String,
-    pub name: String,
-    pub region: String,
-}
-
 /// Every nation the game recognises (World Cup pool + wider FIFA membership).
 /// This is the single source of truth for which nationalities are selectable in
 /// the world editor / manager creation, so the frontend never offers a nation
 /// the importer would reject (see #270). Codes match the frontend's ISO +
 /// football-identity handling.
 #[tauri::command]
-pub fn get_nations() -> Vec<NationInfo> {
-    ofm_core::nations::all_nations()
-        .map(|nation| NationInfo {
-            code: nation.code.to_string(),
-            name: nation.name.to_string(),
-            region: nation.region_id.to_string(),
-        })
-        .collect()
+pub fn get_nations() -> Vec<ofm_app::world::NationInfo> {
+    ofm_app::world::get_nations()
 }
 
 #[cfg(test)]
@@ -862,7 +798,9 @@ mod tests {
             "artwork the reinstalled package no longer ships must not survive",
         );
         assert!(
-            assets_root.join("badge-pkg/assets/images/santos.png").exists(),
+            assets_root
+                .join("badge-pkg/assets/images/santos.png")
+                .exists(),
             "the reinstalled package's own artwork must still land",
         );
     }

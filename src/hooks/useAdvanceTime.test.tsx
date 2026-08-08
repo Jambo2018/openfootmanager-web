@@ -10,6 +10,7 @@ const navigateMock = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("react-router-dom", () => ({

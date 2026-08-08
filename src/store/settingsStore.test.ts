@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
 import { useSettingsStore } from "./settingsStore";
-
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
 
 const DEFAULT_SETTINGS = {
   theme: "dark",
@@ -27,7 +22,7 @@ const SUPPORTED_CURRENCIES = [
 ] as const;
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  window.localStorage.clear();
   useSettingsStore.setState({
     settings: { ...DEFAULT_SETTINGS },
     currency: SUPPORTED_CURRENCIES[0],
@@ -43,24 +38,18 @@ beforeEach(() => {
 describe("useSettingsStore", () => {
   it("starts with default settings and an unloaded flag", () => {
     const state = useSettingsStore.getState();
-
     expect(state.settings).toEqual(DEFAULT_SETTINGS);
     expect(state.loaded).toBe(false);
   });
 
-  it("loads settings from the backend and merges missing fields with defaults", async () => {
-    vi.mocked(invoke).mockResolvedValue({
-      settings: {
-        language: "es",
-        confirm_advance: true,
-      },
-      currency: SUPPORTED_CURRENCIES[0],
-      supported_currencies: SUPPORTED_CURRENCIES,
-    });
+  it("loads browser settings and merges missing fields with defaults", async () => {
+    window.localStorage.setItem(
+      "ofm-settings",
+      JSON.stringify({ language: "es", confirm_advance: true }),
+    );
 
     await useSettingsStore.getState().loadSettings();
 
-    expect(invoke).toHaveBeenCalledWith("get_settings");
     expect(useSettingsStore.getState().loaded).toBe(true);
     expect(useSettingsStore.getState().settings).toEqual({
       ...DEFAULT_SETTINGS,
@@ -70,8 +59,8 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().currency).toEqual(SUPPORTED_CURRENCIES[0]);
   });
 
-  it("falls back to default settings when loading fails", async () => {
-    vi.mocked(invoke).mockRejectedValue(new Error("boom"));
+  it("falls back to defaults when stored JSON is invalid", async () => {
+    window.localStorage.setItem("ofm-settings", "not-json");
 
     await useSettingsStore.getState().loadSettings();
 
@@ -80,71 +69,52 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().currency).toEqual(SUPPORTED_CURRENCIES[0]);
   });
 
-  it("falls back to the default currency metadata when the selected currency is unsupported", async () => {
-    vi.mocked(invoke).mockResolvedValue({
-      settings: {
-        currency: "GBP",
-      },
-      currency: SUPPORTED_CURRENCIES[0],
-      supported_currencies: [SUPPORTED_CURRENCIES[0]],
-    });
+  it("resolves currency metadata from the browser catalog", async () => {
+    window.localStorage.setItem(
+      "ofm-settings",
+      JSON.stringify({ language: "zh-CN", currency: "GBP" }),
+    );
 
     await useSettingsStore.getState().loadSettings();
 
     expect(useSettingsStore.getState().settings.currency).toBe("GBP");
-    expect(useSettingsStore.getState().currency).toEqual(SUPPORTED_CURRENCIES[0]);
+    expect(useSettingsStore.getState().currency).toEqual(SUPPORTED_CURRENCIES[1]);
   });
 
-  it("optimistically merges updates and persists the merged settings", async () => {
-    vi.mocked(invoke).mockResolvedValue(undefined);
+  it("optimistically merges and persists setting updates", async () => {
     useSettingsStore.setState({
-      settings: {
-        ...DEFAULT_SETTINGS,
-        language: "pt",
-      },
-      currency: SUPPORTED_CURRENCIES[0],
+      settings: { ...DEFAULT_SETTINGS, language: "pt" },
       loaded: true,
     });
 
-    await useSettingsStore.getState().updateSettings({ currency: "USD", high_contrast: true });
-
-    expect(useSettingsStore.getState().settings).toEqual({
-      ...DEFAULT_SETTINGS,
-      language: "pt",
+    await useSettingsStore.getState().updateSettings({
       currency: "USD",
       high_contrast: true,
     });
-    expect(invoke).toHaveBeenCalledWith("save_settings", {
-      settings: {
-        ...DEFAULT_SETTINGS,
-        language: "pt",
-        currency: "USD",
-        high_contrast: true,
-      },
-    });
+
+    const expected = {
+      ...DEFAULT_SETTINGS,
+      language: "pt",
+      currency: "USD" as const,
+      high_contrast: true,
+    };
+    expect(useSettingsStore.getState().settings).toEqual(expected);
+    expect(JSON.parse(window.localStorage.getItem("ofm-settings") ?? "null")).toEqual(expected);
     expect(useSettingsStore.getState().currency).toEqual(SUPPORTED_CURRENCIES[2]);
   });
 
-  it("rolls back the local update when saving fails and reports the error", async () => {
+  it("rolls back an update when browser persistence fails", async () => {
     const error = new Error("save failed");
-    vi.mocked(invoke).mockRejectedValue(error);
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    useSettingsStore.setState({
-      settings: {
-        ...DEFAULT_SETTINGS,
-        match_speed: "normal",
-      },
-      currency: SUPPORTED_CURRENCIES[0],
-      loaded: true,
+    const setItem = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw error;
     });
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await useSettingsStore.getState().updateSettings({ match_speed: "fast" });
 
     expect(useSettingsStore.getState().settings.match_speed).toBe("normal");
-    expect(useSettingsStore.getState().currency).toEqual(SUPPORTED_CURRENCIES[0]);
     expect(consoleError).toHaveBeenCalledWith("Failed to save settings:", error);
-
+    setItem.mockRestore();
     consoleError.mockRestore();
   });
 });

@@ -8,6 +8,7 @@ import { ThemeProvider } from "../../context/ThemeContext";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 Object.defineProperty(window, "matchMedia", {

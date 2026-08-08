@@ -1,5 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-
+import { httpRequest } from "../api/httpClient";
 import type { NegotiationFeedbackPanelData } from "../components/NegotiationFeedbackPanel";
 import type { GameStateData } from "../store/gameStore";
 
@@ -36,22 +35,21 @@ export async function offerFreeAgentContract(
   weeklyWage: number,
   contractYears: number,
 ): Promise<FreeAgentContractResponseData> {
-  return invoke<FreeAgentContractResponseData>("offer_free_agent_contract", {
-    playerId,
-    weeklyWage,
-    contractYears,
-  });
+  return httpRequest<FreeAgentContractResponseData>(
+      `/api/v1/free-agents/${encodeURIComponent(playerId)}/contract`,
+      {
+        method: "POST",
+        body: JSON.stringify({ weeklyWage, contractYears }),
+      },
+    );
 }
 
 export async function previewFreeAgentContractImpact(
   playerId: string,
   weeklyWage: number,
 ): Promise<FreeAgentContractProjectionResponseData> {
-  return invoke<FreeAgentContractProjectionResponseData>(
-    "preview_free_agent_contract_impact",
-    {
-      playerId,
-      weeklyWage,
-    },
-  );
+  return httpRequest<FreeAgentContractProjectionResponseData>(
+      `/api/v1/free-agents/${encodeURIComponent(playerId)}/contract/preview`,
+      { method: "POST", body: JSON.stringify({ weeklyWage }) },
+    );
 }

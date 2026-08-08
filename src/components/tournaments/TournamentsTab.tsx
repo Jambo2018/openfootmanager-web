@@ -9,7 +9,6 @@ import {
   localizedRoundName,
   summarizeCompetitionProgress,
 } from "./TournamentsTab.helpers";
-import { invoke } from "@tauri-apps/api/core";
 import {
   FixtureData,
   GameStateData,
@@ -20,6 +19,7 @@ import {
   fetchCompetitionsView,
   type CompetitionsView,
 } from "../../services/competitionsService";
+import { getSeasonAwards } from "../../services/seasonService";
 import ContextMenu from "../ContextMenu";
 import { competitionDisplayName } from "../../lib/competitionName";
 import { Card, CardHeader, CardBody, Badge, Select } from "../ui";
@@ -165,7 +165,7 @@ export default function TournamentsTab({
     let cancelled = false;
     setAwardsLoadState("loading");
 
-    invoke<SeasonAwardsData>("get_season_awards")
+    getSeasonAwards()
       .then((nextAwards) => {
         if (cancelled) {
           return;

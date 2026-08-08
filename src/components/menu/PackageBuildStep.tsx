@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
+import { checkPackageStack } from "../../services/packageService";
 import {
   X,
   ArrowLeft,
@@ -155,7 +155,7 @@ export default function PackageBuildStep({
       return;
     }
     let cancelled = false;
-    invoke<StackConflictInfo[]>("check_package_stack", { packageIds: activePackageIds })
+    checkPackageStack(activePackageIds)
       .then((conflicts) => { if (!cancelled) setStackConflicts(conflicts); })
       .catch((err) => {
         if (cancelled) return;

@@ -122,10 +122,6 @@ function manualChunks(id: string): string | undefined {
     return "icons";
   }
 
-  if (matchesAnyPackage(id, ["@tauri-apps/api", "@tauri-apps/plugin-opener"])) {
-    return "tauri";
-  }
-
   if (matchesAnyPackage(id, ["react", "react-dom", "scheduler"])) {
     return "react-vendor";
   }

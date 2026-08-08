@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import {
   offerFreeAgentContract,
@@ -8,35 +9,38 @@ import {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: vi.fn(),
 }));
+vi.mock("../api/httpClient", () => ({ httpRequest: vi.fn() }));
 
 const mockedInvoke = vi.mocked(invoke);
+const mockedIsTauri = vi.mocked(isTauri);
+const mockedHttpRequest = vi.mocked(httpRequest);
 
 describe("freeAgentService", () => {
   beforeEach(() => {
     mockedInvoke.mockReset();
+    mockedIsTauri.mockReturnValue(true);
+    mockedHttpRequest.mockReset();
   });
 
-  it("submits a free-agent contract offer", async () => {
-    const response = { outcome: "accepted", game: { manager: { id: "manager-1" } } };
-    mockedInvoke.mockResolvedValueOnce(response);
+  it("uses same-origin free-agent contract endpoints in a browser", async () => {
+    mockedIsTauri.mockReturnValue(false);
+    mockedHttpRequest.mockResolvedValue({});
 
-    await expect(offerFreeAgentContract("player-1", 4000, 3)).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("offer_free_agent_contract", {
-      playerId: "player-1",
-      weeklyWage: 4000,
-      contractYears: 3,
-    });
-  });
+    await offerFreeAgentContract("player/1", 4000, 3);
+    await previewFreeAgentContractImpact("player/1", 4000);
 
-  it("previews a free-agent contract impact", async () => {
-    const response = { projection: { projected_annual_wage_bill: 4000 } };
-    mockedInvoke.mockResolvedValueOnce(response);
-
-    await expect(previewFreeAgentContractImpact("player-1", 4000)).resolves.toBe(response);
-    expect(mockedInvoke).toHaveBeenCalledWith("preview_free_agent_contract_impact", {
-      playerId: "player-1",
-      weeklyWage: 4000,
-    });
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      1,
+      "/api/v1/free-agents/player%2F1/contract",
+      { method: "POST", body: JSON.stringify({ weeklyWage: 4000, contractYears: 3 }) },
+    );
+    expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+      2,
+      "/api/v1/free-agents/player%2F1/contract/preview",
+      { method: "POST", body: JSON.stringify({ weeklyWage: 4000 }) },
+    );
+    expect(mockedInvoke).not.toHaveBeenCalled();
   });
 });

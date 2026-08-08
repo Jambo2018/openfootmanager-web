@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 export interface ScheduleQuery {
   competition_id: string;
@@ -44,5 +44,8 @@ export interface ScheduleSlice {
 }
 
 export function fetchSchedule(query: ScheduleQuery): Promise<ScheduleSlice> {
-  return invoke<ScheduleSlice>("get_schedule", { query });
+  return httpRequest<ScheduleSlice>("/api/v1/schedule/query", {
+    method: "POST",
+    body: JSON.stringify(query),
+  });
 }

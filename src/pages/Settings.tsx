@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore, AppSettings } from "../store/settingsStore";
 import { useTheme } from "../context/ThemeContext";
 import { ThemeToggle, Select } from "../components/ui";
 import { SUPPORTED_LANGUAGES, changeAppLanguage } from "../i18n";
 import { formatAppVersion } from "../lib/appVersion";
+import { clearAllSaves } from "../services/saveService";
+import { exportCurrentWorld } from "../services/worldService";
 import {
   ArrowLeft,
   Monitor,
@@ -98,7 +99,7 @@ export default function Settings() {
 
   const handleClearSaves = async () => {
     try {
-      await invoke("clear_all_saves");
+      await clearAllSaves();
       setClearSuccess(true);
       setConfirmClear(false);
       setTimeout(() => setClearSuccess(false), 3000);
@@ -109,10 +110,7 @@ export default function Settings() {
 
   const handleExportWorld = async () => {
     try {
-      // Simple export to app data dir
-      const path = await invoke<string>("export_world_database", {
-        exportPath: "exported_world.json",
-      });
+      const path = await exportCurrentWorld();
       setExportPath(path);
       setTimeout(() => setExportPath(null), 5000);
     } catch (err) {

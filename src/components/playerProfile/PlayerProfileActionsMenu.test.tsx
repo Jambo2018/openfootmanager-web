@@ -8,6 +8,7 @@ import { toggleLoanList, toggleTransferList } from "../../services/transfersServ
 
 vi.mock("@tauri-apps/api/core", () => ({
     invoke: vi.fn(),
+    isTauri: () => true,
 }));
 
 vi.mock("../../services/transfersService", () => ({

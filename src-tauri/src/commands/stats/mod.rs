@@ -1,21 +1,15 @@
-use std::sync::Arc;
-mod dto;
-mod player;
-mod shared;
-mod team;
-
-#[cfg(test)]
-mod tests;
-
 use ofm_core::state::StateManager;
+use std::sync::Arc;
 use tauri::State;
 
-use self::dto::{
+pub use ofm_app::stats::{
+    get_player_match_history_internal, get_player_stats_overview_internal,
+    get_team_match_history_internal, get_team_stats_overview_internal,
+};
+use ofm_app::stats::{
     PlayerMatchHistoryEntryDto, PlayerStatsOverviewDto, TeamMatchHistoryEntryDto,
     TeamStatsOverviewDto,
 };
-pub use self::player::{get_player_match_history_internal, get_player_stats_overview_internal};
-pub use self::team::{get_team_match_history_internal, get_team_stats_overview_internal};
 
 #[tauri::command]
 pub fn get_player_match_history(

@@ -5,7 +5,10 @@ import type { GameStateData, LeagueData } from "../store/gameStore";
 import { createPlayer, createTeam } from "../test-utils/factories";
 import { useTeamSelection } from "./useTeamSelection";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(),
+  isTauri: vi.fn(() => true),
+}));
 vi.mock("../services/portraitService", () => ({
   prewarmManagerSquadPortraits: vi.fn(),
 }));

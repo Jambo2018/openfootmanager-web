@@ -1,87 +1,19 @@
 use log::info;
-use serde::Serialize;
 use std::sync::Arc;
 use tauri::State;
 
-use domain::negotiation::NegotiationFeedback;
-use domain::player::RenewalSessionStatus;
-use ofm_core::contracts::{
-    ContractTerminationPreview, ContractTerminationResult, DelegatedRenewalOptions,
-    DelegatedRenewalReport, RenewalDecision, RenewalFinancialProjection, RenewalOffer,
-};
-use ofm_core::game::Game;
-use ofm_core::squad_safety::SquadSafetyReport;
 use ofm_core::state::StateManager;
 
-use crate::commands::util::mutate_active_game;
-
-#[derive(Debug, Clone, Serialize)]
-pub struct RenewalCommandResponse {
-    pub outcome: RenewalDecision,
-    pub game: Game,
-    pub suggested_wage: Option<u32>,
-    pub suggested_years: Option<u32>,
-    pub session_status: String,
-    pub is_terminal: bool,
-    pub cooled_off: bool,
-    pub feedback: Option<NegotiationFeedback>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct DelegatedRenewalCommandResponse {
-    pub game: Game,
-    pub report: DelegatedRenewalReport,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct RenewalFinancialProjectionCommandResponse {
-    pub projection: RenewalFinancialProjection,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct FreeAgentContractCommandResponse {
-    pub outcome: RenewalDecision,
-    pub game: Game,
-    pub suggested_wage: Option<u32>,
-    pub suggested_years: Option<u32>,
-    pub session_status: String,
-    pub is_terminal: bool,
-    pub cooled_off: bool,
-    pub feedback: Option<NegotiationFeedback>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct FreeAgentContractProjectionCommandResponse {
-    pub projection: RenewalFinancialProjection,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ContractExitIntentCommandResponse {
-    pub game: Game,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ContractTerminationPreviewCommandResponse {
-    pub preview: ContractTerminationPreview,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ContractTerminationCommandResponse {
-    pub game: Game,
-    pub severance_cost: i64,
-    pub squad_safety: SquadSafetyReport,
-}
-
-fn serialize_session_status(status: RenewalSessionStatus) -> String {
-    match status {
-        RenewalSessionStatus::Idle => "idle",
-        RenewalSessionStatus::Open => "open",
-        RenewalSessionStatus::Agreed => "agreed",
-        RenewalSessionStatus::Blocked => "blocked",
-        RenewalSessionStatus::Stalled => "stalled",
-    }
-    .to_string()
-}
+pub use ofm_app::contracts::{
+    ContractExitIntentResponse as ContractExitIntentCommandResponse,
+    ContractTerminationPreviewResponse as ContractTerminationPreviewCommandResponse,
+    ContractTerminationResponse as ContractTerminationCommandResponse,
+    DelegatedRenewalResponse as DelegatedRenewalCommandResponse,
+    FreeAgentContractProjectionResponse as FreeAgentContractProjectionCommandResponse,
+    FreeAgentContractResponse as FreeAgentContractCommandResponse,
+    RenewalFinancialProjectionResponse as RenewalFinancialProjectionCommandResponse,
+    RenewalResponse as RenewalCommandResponse,
+};
 
 #[tauri::command]
 pub async fn propose_renewal(
@@ -180,29 +112,7 @@ pub fn propose_renewal_internal(
         player_id, weekly_wage, contract_years
     );
 
-    // propose_renewal validates (team/player) before mutating wage/contract.
-    state
-        .update_game(|game| {
-            let outcome = ofm_core::contracts::propose_renewal(
-                game,
-                player_id,
-                RenewalOffer {
-                    weekly_wage,
-                    contract_years,
-                },
-            )?;
-            Ok(RenewalCommandResponse {
-                outcome: outcome.decision,
-                game: game.clone(),
-                suggested_wage: outcome.suggested_wage,
-                suggested_years: outcome.suggested_years,
-                session_status: serialize_session_status(outcome.session_status),
-                is_terminal: outcome.is_terminal,
-                cooled_off: outcome.cooled_off,
-                feedback: outcome.feedback,
-            })
-        })
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+    ofm_app::contracts::propose_renewal(state, player_id, weekly_wage, contract_years)
 }
 
 pub fn delegate_renewals_internal(
@@ -216,24 +126,12 @@ pub fn delegate_renewals_internal(
         player_ids, max_wage_increase_pct, max_contract_years
     );
 
-    // delegate_renewals collects per-player results into a report rather than
-    // erroring mid-iteration, so in-place mutation is safe.
-    state
-        .update_game(|game| {
-            let report = ofm_core::contracts::delegate_renewals(
-                game,
-                DelegatedRenewalOptions {
-                    player_ids,
-                    max_wage_increase_pct,
-                    max_contract_years,
-                },
-            )?;
-            Ok(DelegatedRenewalCommandResponse {
-                game: game.clone(),
-                report,
-            })
-        })
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+    ofm_app::contracts::delegate_renewals(
+        state,
+        player_ids,
+        max_wage_increase_pct,
+        max_contract_years,
+    )
 }
 
 pub fn preview_renewal_financial_impact_internal(
@@ -246,13 +144,7 @@ pub fn preview_renewal_financial_impact_internal(
         player_id, weekly_wage
     );
 
-    let projection = state
-        .get_game(|game| {
-            ofm_core::contracts::project_renewal_financial_impact(game, player_id, weekly_wage)
-        })
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())??;
-
-    Ok(RenewalFinancialProjectionCommandResponse { projection })
+    ofm_app::contracts::preview_renewal_financial_impact(state, player_id, weekly_wage)
 }
 
 pub fn offer_free_agent_contract_internal(
@@ -266,29 +158,7 @@ pub fn offer_free_agent_contract_internal(
         player_id, weekly_wage, contract_years
     );
 
-    // offer_free_agent_contract validates (team/player/free-agent) before mutating.
-    state
-        .update_game(|game| {
-            let outcome = ofm_core::contracts::offer_free_agent_contract(
-                game,
-                player_id,
-                RenewalOffer {
-                    weekly_wage,
-                    contract_years,
-                },
-            )?;
-            Ok(FreeAgentContractCommandResponse {
-                outcome: outcome.decision,
-                game: game.clone(),
-                suggested_wage: outcome.suggested_wage,
-                suggested_years: outcome.suggested_years,
-                session_status: serialize_session_status(outcome.session_status),
-                is_terminal: outcome.is_terminal,
-                cooled_off: outcome.cooled_off,
-                feedback: outcome.feedback,
-            })
-        })
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+    ofm_app::contracts::offer_free_agent_contract(state, player_id, weekly_wage, contract_years)
 }
 
 pub fn preview_free_agent_contract_impact_internal(
@@ -301,13 +171,7 @@ pub fn preview_free_agent_contract_impact_internal(
         player_id, weekly_wage
     );
 
-    let projection = state
-        .get_game(|game| {
-            ofm_core::contracts::project_free_agent_contract_impact(game, player_id, weekly_wage)
-        })
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())??;
-
-    Ok(FreeAgentContractProjectionCommandResponse { projection })
+    ofm_app::contracts::preview_free_agent_contract_impact(state, player_id, weekly_wage)
 }
 
 pub fn set_contract_exit_intent_internal(
@@ -317,10 +181,7 @@ pub fn set_contract_exit_intent_internal(
 ) -> Result<ContractExitIntentCommandResponse, String> {
     info!("[cmd] set_contract_exit_intent: player_id={}", player_id);
 
-    mutate_active_game(state, |game| {
-        ofm_core::contracts::set_contract_exit_intent(game, player_id, reason)
-    })
-    .map(|game| ContractExitIntentCommandResponse { game })
+    ofm_app::contracts::set_contract_exit_intent(state, player_id, reason)
 }
 
 pub fn clear_contract_exit_intent_internal(
@@ -329,10 +190,7 @@ pub fn clear_contract_exit_intent_internal(
 ) -> Result<ContractExitIntentCommandResponse, String> {
     info!("[cmd] clear_contract_exit_intent: player_id={}", player_id);
 
-    mutate_active_game(state, |game| {
-        ofm_core::contracts::clear_contract_exit_intent(game, player_id)
-    })
-    .map(|game| ContractExitIntentCommandResponse { game })
+    ofm_app::contracts::clear_contract_exit_intent(state, player_id)
 }
 
 pub fn preview_contract_termination_internal(
@@ -344,11 +202,7 @@ pub fn preview_contract_termination_internal(
         player_id
     );
 
-    let preview = state
-        .get_game(|game| ofm_core::contracts::preview_contract_termination(game, player_id))
-        .ok_or_else(|| "be.error.noActiveGameSession".to_string())??;
-
-    Ok(ContractTerminationPreviewCommandResponse { preview })
+    ofm_app::contracts::preview_contract_termination(state, player_id)
 }
 
 pub fn terminate_contract_now_internal(
@@ -357,20 +211,7 @@ pub fn terminate_contract_now_internal(
 ) -> Result<ContractTerminationCommandResponse, String> {
     info!("[cmd] terminate_contract_now: player_id={}", player_id);
 
-    // terminate_contract_now previews and checks squad safety before mutating.
-    state
-        .update_game(|game| {
-            let ContractTerminationResult {
-                severance_cost,
-                squad_safety,
-            } = ofm_core::contracts::terminate_contract_now(game, player_id)?;
-            Ok(ContractTerminationCommandResponse {
-                game: game.clone(),
-                severance_cost,
-                squad_safety,
-            })
-        })
-        .unwrap_or_else(|| Err("be.error.noActiveGameSession".to_string()))
+    ofm_app::contracts::terminate_contract_now(state, player_id)
 }
 
 #[cfg(test)]
@@ -821,23 +662,23 @@ mod tests {
     #[test]
     fn serialize_session_status_uses_frontend_casing() {
         assert_eq!(
-            super::serialize_session_status(RenewalSessionStatus::Idle),
+            ofm_app::contracts::serialize_session_status(RenewalSessionStatus::Idle),
             "idle"
         );
         assert_eq!(
-            super::serialize_session_status(RenewalSessionStatus::Open),
+            ofm_app::contracts::serialize_session_status(RenewalSessionStatus::Open),
             "open"
         );
         assert_eq!(
-            super::serialize_session_status(RenewalSessionStatus::Agreed),
+            ofm_app::contracts::serialize_session_status(RenewalSessionStatus::Agreed),
             "agreed"
         );
         assert_eq!(
-            super::serialize_session_status(RenewalSessionStatus::Blocked),
+            ofm_app::contracts::serialize_session_status(RenewalSessionStatus::Blocked),
             "blocked"
         );
         assert_eq!(
-            super::serialize_session_status(RenewalSessionStatus::Stalled),
+            ofm_app::contracts::serialize_session_status(RenewalSessionStatus::Stalled),
             "stalled"
         );
     }

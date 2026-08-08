@@ -66,6 +66,7 @@ const mockTranslationState = vi.hoisted(function () {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("react-i18next", async (importOriginal) => {

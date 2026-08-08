@@ -14,6 +14,7 @@ let gameStoreState: {
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("react-router-dom", () => ({

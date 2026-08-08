@@ -8,6 +8,7 @@ const invokeMock = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => invokeMock(...args),
+  isTauri: () => true,
 }));
 
 vi.mock("react-i18next", () => ({

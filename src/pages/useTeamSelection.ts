@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -13,6 +12,7 @@ import { buildRegionLabel, inferRegionId } from "../lib/teamRegions";
 import { competitionDisplayName } from "../lib/competitionName";
 import { resolveBackendError } from "../utils/backendI18n";
 import { prewarmManagerSquadPortraits } from "../services/portraitService";
+import { selectTeam } from "../services/newGameService";
 import {
   buildFallbackRegions,
   competitionRequiredRegions,
@@ -415,7 +415,7 @@ export function useTeamSelection({
     if (!selectedTeam || isConfirming) return;
     setIsConfirming(true);
     try {
-      const updatedGame = await invoke<GameStateData>("select_team", {
+      const updatedGame = await selectTeam({
         teamId: selectedTeam.id,
         activeRegionIds,
         activeCompetitionIds: enabledCompetitionIds,

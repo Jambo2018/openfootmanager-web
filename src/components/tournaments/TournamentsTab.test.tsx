@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { invoke } from "@tauri-apps/api/core";
+import { getSeasonAwards } from "../../services/seasonService";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FixtureData, GameStateData, PlayerData, TeamData } from "../../store/gameStore";
 import TournamentsTab from "./TournamentsTab";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
+vi.mock("../../services/seasonService", () => ({
+  getSeasonAwards: vi.fn(),
+  isTauri: () => true,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -249,7 +250,7 @@ function createGameState(withLeague = true): GameStateData {
 
 describe("TournamentsTab", () => {
   beforeEach(() => {
-    vi.mocked(invoke).mockReset();
+    vi.mocked(getSeasonAwards).mockReset();
   });
 
   it("renders the empty state when there is no active tournament", () => {
@@ -653,7 +654,7 @@ describe("TournamentsTab", () => {
   });
 
   it("renders manager of the season in the awards view", async () => {
-    vi.mocked(invoke).mockResolvedValue({
+    vi.mocked(getSeasonAwards).mockResolvedValue({
       golden_boot: [],
       assist_king: [],
       player_of_year: [],

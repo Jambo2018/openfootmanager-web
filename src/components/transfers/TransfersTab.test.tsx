@@ -217,6 +217,24 @@ vi.mock("react-i18next", () => ({
 const mockedInvoke = vi.mocked(invoke);
 const mockedIsTauri = vi.mocked(isTauri);
 
+function mockCommandResult(commandName: string, result: unknown): void {
+  const fallback = mockedInvoke.getMockImplementation();
+  mockedInvoke.mockImplementation(async (command, payload) => {
+    if (command === commandName) return result;
+    if (fallback) return fallback(command, payload);
+    return {};
+  });
+}
+
+function mockCommandFailure(commandName: string, error: unknown): void {
+  const fallback = mockedInvoke.getMockImplementation();
+  mockedInvoke.mockImplementation(async (command, payload) => {
+    if (command === commandName) throw error;
+    if (fallback) return fallback(command, payload);
+    return {};
+  });
+}
+
 function createTeam(overrides: Partial<TeamData> = {}): TeamData {
   return {
     id: "team-1",
@@ -729,7 +747,8 @@ describe("TransfersTab", function (): void {
       ]);
       state.staff = [createScout()];
 
-      mockedInvoke.mockRejectedValueOnce(
+      mockCommandFailure(
+        "send_scout",
         new Error("Scout is already assigned to another scouting task."),
       );
 
@@ -1065,7 +1084,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockResolvedValueOnce({
+    mockCommandResult("make_loan_offer", {
       decision: "accepted",
       offer_id: "loan-offer-1",
       game: updatedState,
@@ -1131,7 +1150,7 @@ describe("TransfersTab", function (): void {
         date: "2026-12-20",
       },
     ];
-    mockedInvoke.mockResolvedValueOnce({
+    mockCommandResult("make_loan_offer", {
       decision: "accepted",
       offer_id: "scheduled-loan",
       suggested_wage_contribution_pct: null,
@@ -1350,7 +1369,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockResolvedValueOnce({
+    mockCommandResult("make_loan_offer", {
       decision: "accepted",
       offer_id: "loan-offer-1",
       game: updatedState,
@@ -1418,7 +1437,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockResolvedValueOnce(updatedState);
+    mockCommandResult("respond_to_loan_offer", updatedState);
 
     render(
       <TransfersTab
@@ -1474,7 +1493,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockResolvedValueOnce({
+    mockCommandResult("counter_loan_offer", {
       decision: "accepted",
       offer_id: "loan-offer-counter",
       suggested_wage_contribution_pct: null,
@@ -1553,7 +1572,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockResolvedValueOnce(updatedState);
+    mockCommandResult("exercise_loan_buy_option", updatedState);
 
     render(
       <TransfersTab
@@ -1581,7 +1600,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockResolvedValueOnce(gameState);
+    mockCommandResult("toggle_transfer_list", gameState);
 
     render(
       <TransfersTab
@@ -1616,9 +1635,7 @@ describe("TransfersTab", function (): void {
     ]);
     const onGameUpdate = vi.fn();
 
-    mockedInvoke.mockRejectedValueOnce(
-      "be.error.transfers.playerAlreadyLoaned",
-    );
+    mockCommandFailure("toggle_loan_list", "be.error.transfers.playerAlreadyLoaned");
 
     render(
       <TransfersTab

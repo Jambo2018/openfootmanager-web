@@ -332,9 +332,8 @@ describe("portraitService prewarm planning", () => {
     const second = getRuntimeGeneratedPlayerPortrait(subject);
 
     expect(first).toBe(second);
-    expect(invokeMock).toHaveBeenCalledTimes(1);
-
     await first;
+    expect(invokeMock).toHaveBeenCalledTimes(1);
     await getRuntimeGeneratedPlayerPortrait(subject);
 
     expect(invokeMock).toHaveBeenCalledTimes(2);

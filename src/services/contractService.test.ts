@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import {
     clearContractExitIntent,
@@ -10,56 +11,49 @@ import {
 
 vi.mock("@tauri-apps/api/core", () => ({
     invoke: vi.fn(),
+    isTauri: vi.fn(),
 }));
+vi.mock("../api/httpClient", () => ({ httpRequest: vi.fn() }));
 
 const mockedInvoke = vi.mocked(invoke);
+const mockedIsTauri = vi.mocked(isTauri);
+const mockedHttpRequest = vi.mocked(httpRequest);
 
 describe("contractService", () => {
     beforeEach(() => {
         mockedInvoke.mockReset();
+        mockedIsTauri.mockReturnValue(true);
+        mockedHttpRequest.mockReset();
     });
 
-    it("marks a contract to expire", async () => {
-        const response = { game: { manager: { id: "manager-1" } } };
-        mockedInvoke.mockResolvedValueOnce(response);
+    it("uses same-origin contract exit and termination endpoints in a browser", async () => {
+        mockedIsTauri.mockReturnValue(false);
+        mockedHttpRequest.mockResolvedValue({});
 
-        await expect(
-            setContractExitIntent("player-1", "manager_profile_action"),
-        ).resolves.toBe(response);
-        expect(mockedInvoke).toHaveBeenCalledWith("set_contract_exit_intent", {
-            playerId: "player-1",
-            reason: "manager_profile_action",
-        });
-    });
+        await setContractExitIntent("player/1", "planning");
+        await clearContractExitIntent("player/1");
+        await previewContractTermination("player/1");
+        await terminateContractNow("player/1");
 
-    it("clears a planned expiry intent", async () => {
-        const response = { game: { manager: { id: "manager-1" } } };
-        mockedInvoke.mockResolvedValueOnce(response);
-
-        await expect(clearContractExitIntent("player-1")).resolves.toBe(response);
-        expect(mockedInvoke).toHaveBeenCalledWith("clear_contract_exit_intent", {
-            playerId: "player-1",
-        });
-    });
-
-    it("previews immediate termination", async () => {
-        const response = { preview: { severance_cost: 132000 } };
-        mockedInvoke.mockResolvedValueOnce(response);
-
-        await expect(previewContractTermination("player-1")).resolves.toBe(response);
-        expect(mockedInvoke).toHaveBeenCalledWith("preview_contract_termination", {
-            playerId: "player-1",
-        });
-    });
-
-    it("terminates a contract immediately", async () => {
-        const response = { game: { manager: { id: "manager-1" } } };
-        mockedInvoke.mockResolvedValueOnce(response);
-
-        await expect(terminateContractNow("player-1")).resolves.toBe(response);
-        expect(mockedInvoke).toHaveBeenCalledWith("terminate_contract_now", {
-            playerId: "player-1",
-        });
+        expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+            1,
+            "/api/v1/players/player%2F1/contract/exit-intent",
+            { method: "PUT", body: JSON.stringify({ reason: "planning" }) },
+        );
+        expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+            2,
+            "/api/v1/players/player%2F1/contract/exit-intent",
+            { method: "DELETE" },
+        );
+        expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+            3,
+            "/api/v1/players/player%2F1/contract/termination",
+        );
+        expect(mockedHttpRequest).toHaveBeenNthCalledWith(
+            4,
+            "/api/v1/players/player%2F1/contract/termination",
+            { method: "POST" },
+        );
+        expect(mockedInvoke).not.toHaveBeenCalled();
     });
 });
-

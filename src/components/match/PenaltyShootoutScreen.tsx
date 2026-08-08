@@ -1,11 +1,9 @@
 import { useEffect, useRef, useCallback, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { GameStateData } from "../../store/gameStore";
 import {
   MatchSnapshot,
   MatchEvent,
-  MinuteResult,
   SimSpeed,
   SPEED_MS,
 } from "./types";
@@ -13,6 +11,10 @@ import {
   Play, Pause, FastForward, SkipForward,
 } from "lucide-react";
 import { TeamLogo } from "../ui";
+import {
+  getLiveMatchSnapshot,
+  stepLiveMatch,
+} from "../../services/liveMatchService";
 
 interface PenaltyShootoutScreenProps {
   snapshot: MatchSnapshot;
@@ -57,9 +59,7 @@ export default function PenaltyShootoutScreen({
 
   const stepMatch = useCallback(async () => {
     try {
-      const results = await invoke<MinuteResult[]>("step_live_match", {
-        minutes: 1,
-      });
+      const results = await stepLiveMatch(1);
       if (results.length > 0) {
         for (const r of results) {
           for (const evt of r.events) {
@@ -69,7 +69,7 @@ export default function PenaltyShootoutScreen({
           }
         }
 
-        const snap = await invoke<MatchSnapshot>("get_match_snapshot");
+        const snap = await getLiveMatchSnapshot();
         onSnapshotUpdate(snap);
 
         const lastResult = results[results.length - 1];

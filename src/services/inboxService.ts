@@ -1,9 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
-
+import { httpRequest } from "../api/httpClient";
 import type { GameStateData, MessageData } from "../store/gameStore";
 
 export async function fetchMessages(): Promise<MessageData[]> {
-  return invoke<MessageData[]>("get_messages_page", { query: {} });
+  return httpRequest<MessageData[]>("/api/v1/messages");
 }
 
 export interface ResolveMessageActionResult {
@@ -19,9 +18,10 @@ export interface ResolveMessageActionResult {
 export async function markMessageRead(
   messageId: string,
 ): Promise<MessageData[]> {
-  return invoke<MessageData[]>("mark_message_read", {
-    messageId,
-  });
+  return httpRequest<MessageData[]>(
+    `/api/v1/messages/${encodeURIComponent(messageId)}/read`,
+    { method: "PATCH" },
+  );
 }
 
 export async function resolveMessageAction(
@@ -29,33 +29,41 @@ export async function resolveMessageAction(
   actionId: string,
   optionId?: string | null,
 ): Promise<ResolveMessageActionResult> {
-  return invoke<ResolveMessageActionResult>("resolve_message_action", {
-    messageId,
-    actionId,
-    optionId: optionId ?? null,
-  });
+  return httpRequest<ResolveMessageActionResult>(
+      `/api/v1/messages/${encodeURIComponent(messageId)}/actions/${encodeURIComponent(actionId)}/resolve`,
+      {
+        method: "POST",
+        body: JSON.stringify({ optionId: optionId ?? null }),
+      },
+    );
 }
 
 export async function markAllMessagesRead(): Promise<MessageData[]> {
-  return invoke<MessageData[]>("mark_all_messages_read");
+  return httpRequest<MessageData[]>("/api/v1/messages/read-all", {
+    method: "POST",
+  });
 }
 
 export async function clearOldMessages(): Promise<MessageData[]> {
-  return invoke<MessageData[]>("clear_old_messages");
+  return httpRequest<MessageData[]>("/api/v1/messages/clear-old", {
+    method: "POST",
+  });
 }
 
 export async function deleteMessage(
   messageId: string,
 ): Promise<MessageData[]> {
-  return invoke<MessageData[]>("delete_message", {
-    messageId,
-  });
+  return httpRequest<MessageData[]>(
+    `/api/v1/messages/${encodeURIComponent(messageId)}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function deleteMessages(
   messageIds: string[],
 ): Promise<MessageData[]> {
-  return invoke<MessageData[]>("delete_messages", {
-    messageIds,
+  return httpRequest<MessageData[]>("/api/v1/messages/delete", {
+    method: "POST",
+    body: JSON.stringify({ messageIds }),
   });
 }

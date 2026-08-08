@@ -6,6 +6,13 @@ import SquadTab from "./SquadTab";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
+  isTauri: () => true,
+}));
+
+vi.mock("../../services/portraitService", () => ({
+  canGenerateRuntimePlayerPortraits: () => false,
+  getRuntimeGeneratedPlayerPortrait: () => Promise.resolve(null),
+  runtimePortraitIdentityKey: (player: { id?: string | null }) => player.id ?? "player",
 }));
 
 vi.mock("react-i18next", () => ({

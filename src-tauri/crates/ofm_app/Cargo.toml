@@ -1,0 +1,23 @@
+[package]
+name = "ofm_app"
+version = "0.3.0"
+edition = "2024"
+
+[dependencies]
+chrono = "0.4.44"
+csv = "1"
+db = { path = "../db" }
+domain = { path = "../domain" }
+engine = { path = "../engine" }
+log = "0.4"
+image = { version = "0.25.6", default-features = false, features = ["png", "webp"] }
+ofm_core = { path = "../ofm_core" }
+rand = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+semver = "1"
+webp = "0.3.1"
+
+[dev-dependencies]
+chrono = "0.4"
+tempfile = "3"

@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 /**
  * A selectable football nation, mirrored from the backend's combined nation
@@ -17,7 +17,7 @@ let cache: Promise<NationInfo[]> | null = null;
 
 /** Fetch the nation catalog from the backend, cached for the session. */
 export function getNations(): Promise<NationInfo[]> {
-  cache ??= invoke<NationInfo[]>("get_nations");
+  cache ??= httpRequest<NationInfo[]>("/api/v1/nations");
   return cache;
 }
 

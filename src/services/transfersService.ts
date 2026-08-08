@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import type { GameStateData } from "../store/gameStore";
 
@@ -52,14 +52,18 @@ export interface LoanOfferResponseData {
   game: GameStateData;
 }
 
+function playerPath(playerId: string): string {
+  return `/api/v1/players/${encodeURIComponent(playerId)}`;
+}
+
 export async function makeTransferBid(
   playerId: string,
   fee: number,
 ): Promise<TransferNegotiationResponseData> {
-  return invoke<TransferNegotiationResponseData>("make_transfer_bid", {
-    playerId,
-    fee,
-  });
+  return httpRequest<TransferNegotiationResponseData>(
+    `${playerPath(playerId)}/transfer-bids`,
+    { method: "POST", body: JSON.stringify({ fee }) },
+  );
 }
 
 export async function makeLoanOffer(
@@ -68,20 +72,22 @@ export async function makeLoanOffer(
   wageContributionPct: number,
   buyOptionFee: number | null = null,
 ): Promise<LoanOfferResponseData> {
-  return invoke<LoanOfferResponseData>("make_loan_offer", {
-    playerId,
-    endDate,
-    wageContributionPct,
-    buyOptionFee,
-  });
+  return httpRequest<LoanOfferResponseData>(
+      `${playerPath(playerId)}/loan-offers`,
+      {
+        method: "POST",
+        body: JSON.stringify({ endDate, wageContributionPct, buyOptionFee }),
+      },
+    );
 }
 
 export async function exerciseLoanBuyOption(
   playerId: string,
 ): Promise<GameStateData> {
-  return invoke<GameStateData>("exercise_loan_buy_option", {
-    playerId,
-  });
+  return httpRequest<GameStateData>(
+    `${playerPath(playerId)}/loan-buy-option`,
+    { method: "POST" },
+  );
 }
 
 export async function respondToOffer(
@@ -89,11 +95,10 @@ export async function respondToOffer(
   offerId: string,
   accept: boolean,
 ): Promise<GameStateData> {
-  return invoke<GameStateData>("respond_to_offer", {
-    playerId,
-    offerId,
-    accept,
-  });
+  return httpRequest<GameStateData>(
+    `${playerPath(playerId)}/transfer-offers/${encodeURIComponent(offerId)}/response`,
+    { method: "POST", body: JSON.stringify({ accept }) },
+  );
 }
 
 export async function respondToLoanOffer(
@@ -101,11 +106,10 @@ export async function respondToLoanOffer(
   offerId: string,
   accept: boolean,
 ): Promise<GameStateData> {
-  return invoke<GameStateData>("respond_to_loan_offer", {
-    playerId,
-    offerId,
-    accept,
-  });
+  return httpRequest<GameStateData>(
+    `${playerPath(playerId)}/loan-offers/${encodeURIComponent(offerId)}/response`,
+    { method: "POST", body: JSON.stringify({ accept }) },
+  );
 }
 
 export async function counterLoanOffer(
@@ -115,13 +119,13 @@ export async function counterLoanOffer(
   wageContributionPct: number,
   buyOptionFee: number | null = null,
 ): Promise<LoanOfferResponseData> {
-  return invoke<LoanOfferResponseData>("counter_loan_offer", {
-    playerId,
-    offerId,
-    endDate,
-    wageContributionPct,
-    buyOptionFee,
-  });
+  return httpRequest<LoanOfferResponseData>(
+      `${playerPath(playerId)}/loan-offers/${encodeURIComponent(offerId)}/counter`,
+      {
+        method: "POST",
+        body: JSON.stringify({ endDate, wageContributionPct, buyOptionFee }),
+      },
+    );
 }
 
 export async function counterOffer(
@@ -129,38 +133,34 @@ export async function counterOffer(
   offerId: string,
   requestedFee: number,
 ): Promise<TransferNegotiationResponseData> {
-  return invoke<TransferNegotiationResponseData>("counter_offer", {
-    playerId,
-    offerId,
-    requestedFee,
-  });
+  return httpRequest<TransferNegotiationResponseData>(
+    `${playerPath(playerId)}/transfer-offers/${encodeURIComponent(offerId)}/counter`,
+    { method: "POST", body: JSON.stringify({ requestedFee }) },
+  );
 }
 
 export async function previewTransferBidFinancialImpact(
   playerId: string,
   fee: number,
 ): Promise<TransferBidProjectionData> {
-  return invoke<TransferBidProjectionData>(
-    "preview_transfer_bid_financial_impact",
-    {
-      playerId,
-      fee,
-    },
+  return httpRequest<TransferBidProjectionData>(
+    `${playerPath(playerId)}/transfer-bids/preview`,
+    { method: "POST", body: JSON.stringify({ fee }) },
   );
 }
 
 export async function toggleTransferList(
   playerId: string,
 ): Promise<GameStateData> {
-  return invoke<GameStateData>("toggle_transfer_list", {
-    playerId,
+  return httpRequest<GameStateData>(`${playerPath(playerId)}/transfer-list`, {
+    method: "PATCH",
   });
 }
 
 export async function toggleLoanList(
   playerId: string,
 ): Promise<GameStateData> {
-  return invoke<GameStateData>("toggle_loan_list", {
-    playerId,
+  return httpRequest<GameStateData>(`${playerPath(playerId)}/loan-list`, {
+    method: "PATCH",
   });
 }

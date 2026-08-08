@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+.codex
+.agents
+node_modules
+dist
+coverage
+src-tauri/target
+docs
+images
+*.log
+vitest-*.json
+.DS_Store

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import {
   Award,
   CircleDot,
@@ -15,6 +14,7 @@ import type {
   PlayerData,
   TeamMatchRolesData,
 } from "../../store/types";
+import { setTeamMatchRoles } from "../../services/squadService";
 import SetPieceSelector from "../match/SetPieceSelector";
 import { Card, CardBody, CardHeader } from "../ui";
 import {
@@ -55,9 +55,7 @@ export default function TacticsRolesPanel({
     nextRoles: TeamMatchRolesData,
   ): Promise<void> {
     try {
-      const updated = await invoke<GameStateData>("set_team_match_roles", {
-        matchRoles: nextRoles,
-      });
+      const updated = await setTeamMatchRoles(nextRoles);
       onGameUpdate(updated);
     } catch (error) {
       console.error("Failed to set team match roles:", error);

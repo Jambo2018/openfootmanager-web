@@ -1,14 +1,18 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { GameStateData } from "../../store/gameStore";
-import { MatchSnapshot, MatchEvent, MinuteResult, SimSpeed, SPEED_MS, FORMATIONS, isPersistableSpeed } from "./types";
+import { MatchSnapshot, MatchEvent, SimSpeed, SPEED_MS, FORMATIONS, isPersistableSpeed } from "./types";
 import { getEventDisplay, getPlayerName, makeTeamFallback, phaseLabel } from "./helpers";
 import { Badge, TeamLogo } from "../ui";
 import { useSettingsStore } from "../../store/settingsStore";
 import { EventFeed, MatchStats, Lineups } from "./MatchPanels";
 import MatchScreenLayout from "./MatchScreenLayout";
 import { SubPanel } from "./SubPanel";
+import {
+  applyLiveMatchCommand,
+  getLiveMatchSnapshot,
+  stepLiveMatch,
+} from "../../services/liveMatchService";
 import {
   Play, Pause, FastForward, SkipForward,
   Clock, Users, BarChart3, MessageSquare, RefreshCw,
@@ -70,7 +74,7 @@ export default function MatchLive({
   // Step the match forward one minute
   const stepMatch = useCallback(async () => {
     try {
-      const results = await invoke<MinuteResult[]>("step_live_match", { minutes: 1 });
+      const results = await stepLiveMatch(1);
       if (results.length > 0) {
         const lastResult = results[results.length - 1];
 
@@ -85,7 +89,7 @@ export default function MatchLive({
         }
 
         // Fetch full snapshot
-        const snap = await invoke<MatchSnapshot>("get_match_snapshot");
+        const snap = await getLiveMatchSnapshot();
         onSnapshotUpdate(snap);
 
         // Check for phase transitions that should pause
@@ -158,8 +162,8 @@ export default function MatchLive({
   const handleSubstitution = async (playerOffId: string, playerOnId: string) => {
     if (!userSide || isSpectator) return;
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { Substitute: { side: userSide, player_off_id: playerOffId, player_on_id: playerOnId } }
+      const snap = await applyLiveMatchCommand({
+        Substitute: { side: userSide, player_off_id: playerOffId, player_on_id: playerOnId }
       });
       onSnapshotUpdate(snap);
       setShowSubPanel(false);
@@ -171,8 +175,8 @@ export default function MatchLive({
   const handleFormationChange = async (formation: string) => {
     if (!userSide || isSpectator) return;
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { ChangeFormation: { side: userSide, formation } }
+      const snap = await applyLiveMatchCommand({
+        ChangeFormation: { side: userSide, formation }
       });
       onSnapshotUpdate(snap);
     } catch (err) {
@@ -183,8 +187,8 @@ export default function MatchLive({
   const handlePlayStyleChange = async (playStyle: string) => {
     if (!userSide || isSpectator) return;
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { ChangePlayStyle: { side: userSide, play_style: playStyle } }
+      const snap = await applyLiveMatchCommand({
+        ChangePlayStyle: { side: userSide, play_style: playStyle }
       });
       onSnapshotUpdate(snap);
     } catch (err) {
@@ -441,4 +445,3 @@ export default function MatchLive({
     </MatchScreenLayout>
   );
 }
-

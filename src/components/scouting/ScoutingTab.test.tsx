@@ -318,9 +318,14 @@ describe("ScoutingTab", () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => { });
-    invokeMock.mockRejectedValueOnce(
-      new Error("Scout is already assigned to another scouting task."),
-    );
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "send_scout") {
+        return Promise.reject(
+          new Error("Scout is already assigned to another scouting task."),
+        );
+      }
+      return Promise.resolve(null);
+    });
     try {
       render(
         <ScoutingTab

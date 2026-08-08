@@ -18,7 +18,13 @@ import PlayersListTab from "./PlayersListTab";
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: vi.fn((path: string) => path),
   invoke: vi.fn(),
-  isTauri: vi.fn(() => false),
+  isTauri: vi.fn(() => true),
+}));
+
+vi.mock("../../services/portraitService", () => ({
+  canGenerateRuntimePlayerPortraits: () => false,
+  getRuntimeGeneratedPlayerPortrait: () => Promise.resolve(null),
+  runtimePortraitIdentityKey: (player: { id?: string | null }) => player.id ?? "player",
 }));
 
 vi.mock("../../utils/backendI18n", () => ({

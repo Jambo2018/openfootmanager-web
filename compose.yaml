@@ -1,0 +1,29 @@
+services:
+  openfootmanager:
+    image: ${OFM_IMAGE:-openfootmanager-web:0.3.0}
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      OFM_HOST: 0.0.0.0
+      OFM_PORT: 8080
+      OFM_DATA_DIR: /data
+      OFM_STATIC_DIR: /app/public
+    volumes:
+      - ${OFM_DATA_PATH:-./data}:/data
+    ports:
+      - 127.0.0.1:${OFM_HTTP_PORT:-8080}:8080
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 60s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

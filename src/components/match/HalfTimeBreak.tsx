@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { GameStateData } from "../../store/gameStore";
 import {
@@ -13,6 +12,8 @@ import {
 import { getEventDisplay, getPlayerName, makeTeamFallback } from "./helpers";
 import { getTalkIcon } from "./TeamTalkIcons";
 import { SubPanel } from "./SubPanel";
+import { applyLiveMatchCommand } from "../../services/liveMatchService";
+import { applyTeamTalk } from "../../services/matchInteractionService";
 import { Badge, TeamLogo, ThemeToggle } from "../ui";
 import {
   Play,
@@ -91,8 +92,8 @@ export default function HalfTimeBreak({
 
   const handleFormationChange = async (formation: string) => {
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { ChangeFormation: { side: userSide, formation } },
+      const snap = await applyLiveMatchCommand({
+        ChangeFormation: { side: userSide, formation },
       });
       onUpdateSnapshot(snap);
     } catch (err) {
@@ -102,8 +103,8 @@ export default function HalfTimeBreak({
 
   const handlePlayStyleChange = async (playStyle: string) => {
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: { ChangePlayStyle: { side: userSide, play_style: playStyle } },
+      const snap = await applyLiveMatchCommand({
+        ChangePlayStyle: { side: userSide, play_style: playStyle },
       });
       onUpdateSnapshot(snap);
     } catch (err) {
@@ -116,13 +117,11 @@ export default function HalfTimeBreak({
     playerOnId: string,
   ) => {
     try {
-      const snap = await invoke<MatchSnapshot>("apply_match_command", {
-        command: {
-          Substitute: {
-            side: userSide,
-            player_off_id: playerOffId,
-            player_on_id: playerOnId,
-          },
+      const snap = await applyLiveMatchCommand({
+        Substitute: {
+          side: userSide,
+          player_off_id: playerOffId,
+          player_on_id: playerOnId,
         },
       });
       onUpdateSnapshot(snap);
@@ -145,15 +144,7 @@ export default function HalfTimeBreak({
           ? "losing"
           : "drawing";
     try {
-      const results = await invoke<
-        {
-          player_id: string;
-          player_name: string;
-          old_morale: number;
-          new_morale: number;
-          delta: number;
-        }[]
-      >("apply_team_talk", { tone: selectedTalk, context });
+      const results = await applyTeamTalk(selectedTalk, context);
       setTalkResults(results);
     } catch (err) {
       console.error("Team talk failed:", err);

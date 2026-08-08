@@ -1,3 +1,4 @@
+import { httpRequest } from "../api/httpClient";
 import type {
   BoardObjective,
   FixtureData,
@@ -48,3 +49,6 @@ export interface SessionState {
   user_competition: UserCompetitionSummary | null;
 }
 
+export function getSessionState(): Promise<SessionState> {
+  return httpRequest<SessionState>("/api/v1/session/summary");
+}

@@ -1,4 +1,4 @@
-import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
+import { httpRequest } from "../api/httpClient";
 
 import { findNextFixture } from "../lib/fixtures";
 import { resolveLocalMediaPath } from "../lib/mediaAssets";
@@ -64,11 +64,7 @@ const DEFAULT_BACKGROUND_PREWARM_BATCH_DELAY_MS = 150;
 const noop = () => undefined;
 
 export function canGenerateRuntimePlayerPortraits(): boolean {
-  try {
-    return isTauri();
-  } catch {
-    return false;
-  }
+  return true;
 }
 
 export function runtimePortraitIdentityKey(
@@ -185,9 +181,15 @@ export async function prewarmPlayerPortraits(
     return null;
   }
 
-  return invoke<PrewarmPlayerPortraitsResponse>("prewarm_player_portraits", {
-    requests: players.map(toPortraitRequest),
-  }).catch((error) => {
+  const requests = players.map(toPortraitRequest);
+  const operation = httpRequest<PrewarmPlayerPortraitsResponse>(
+    "/api/v1/portraits/prewarm",
+    {
+      method: "POST",
+      body: JSON.stringify(requests),
+    },
+  );
+  return operation.catch((error) => {
     console.warn("Failed to prewarm runtime player portraits", error);
     return null;
   });
@@ -324,12 +326,18 @@ export function getRuntimeGeneratedPlayerPortrait(
     return existing;
   }
 
-  const request = invoke<GeneratedPlayerPortraitCommandResponse>("generate_player_portrait", {
-    request: toPortraitRequest(player),
-  })
+  const payload = toPortraitRequest(player);
+  const operation = httpRequest<GeneratedPlayerPortraitCommandResponse>(
+    "/api/v1/portraits",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+  const request = operation
     .then((portrait) => ({
       ...portrait,
-      imageUrl: portrait.dataUrl ?? convertFileSrc(portrait.cachePath),
+      imageUrl: portrait.dataUrl ?? portrait.cachePath,
     }))
     .catch((error) => {
       console.warn("Failed to generate runtime player portrait", error);
