@@ -283,8 +283,8 @@ ofm_web → ofm_app → ofm_core / db → domain
 
 发布版本必须同时满足：
 
-- `npm run build` 通过；
-- `npm test -- --run` 通过；
+- `pnpm run build` 通过；
+- `pnpm test -- --run` 通过；
 - `cargo test --manifest-path src-tauri/Cargo.toml --workspace -- --test-threads=1` 通过；
 - `cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings` 通过；
 - 新增 Rust crate 格式检查通过；

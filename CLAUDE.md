@@ -21,12 +21,12 @@ Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before your first non-trivia
 ### Frontend
 
 ```bash
-npm install                 # once
-npm test                    # vitest run — the full frontend suite (~150 test files)
-npx vitest run <path>        # a single file or directory, e.g. npx vitest run src/i18n
-npm run build               # tsc && vite build — type errors fail here
-npm run tauri dev           # run the real app (Vite + Tauri together)
-npm run audit:i18n          # advisory hardcoded-string report (see caveat below)
+pnpm install --frozen-lockfile # once
+pnpm test                   # vitest run — the full frontend suite (~150 test files)
+pnpm exec vitest run <path> # a single file or directory, e.g. pnpm exec vitest run src/i18n
+pnpm run build              # tsc && vite build — type errors fail here
+pnpm run tauri dev          # run the real app (Vite + Tauri together)
+pnpm run audit:i18n         # advisory hardcoded-string report (see caveat below)
 ```
 
 ### Backend
@@ -47,9 +47,9 @@ repository root.
   inside `src-tauri/` — there is no manifest at the repository root).
   `cargo test --bin` matches **zero** tests — the `[lib] name` is deliberately suffixed
   (`src-tauri/Cargo.toml`), so the binary target contains almost nothing.
-- **`npm run audit:i18n` never fails.** It is a heuristic reporter that prints candidates and
+- **`pnpm run audit:i18n` never fails.** It is a heuristic reporter that prints candidates and
   exits 0 (`scripts/audit-i18n.mjs`). Read its output; do not treat a clean run as a pass. The
-  real i18n gate is `npx vitest run src/i18n`.
+  real i18n gate is `pnpm exec vitest run src/i18n`.
 
 ---
 

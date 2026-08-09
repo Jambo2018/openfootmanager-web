@@ -194,8 +194,8 @@ Dockerfile 采用多阶段构建：
 
 ```text
 Node 构建阶段
-  → npm ci
-  → npm run build
+  → pnpm install --frozen-lockfile
+  → pnpm run build
   → React dist
 
 Rust 构建阶段

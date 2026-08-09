@@ -55,18 +55,18 @@
 
 ### 任务
 
-1. **视觉基线**：用 `npm run tauri dev`（或 web 模式）对 7 个路由 + Dashboard 主要 tab + 比赛直播各 stage 截图存档（light/dark × 2），存 `docs/theme-baseline/`（仅作人工比对参考，不入 git 大文件——存链接或压缩包说明即可）。
+1. **视觉基线**：用 `pnpm run tauri dev`（或 web 模式）对 7 个路由 + Dashboard 主要 tab + 比赛直播各 stage 截图存档（light/dark × 2），存 `docs/theme-baseline/`（仅作人工比对参考，不入 git 大文件——存链接或压缩包说明即可）。
 2. **token 守卫脚本** `scripts/audit-tokens.mjs`：
    - 扫描 `src/**/*.{ts,tsx}` 的 className 中的调色板颜色类；
    - 维护一张「禁用清单」（初始为空，阶段 1 后填入 `gray-*`/`red-*`/`amber-*` 等）；
-   - 命中即非零退出。接入 `package.json` 为 `npm run audit:tokens`。
+   - 命中即非零退出。接入 `package.json` 为 `pnpm run audit:tokens`。
    - 注意与 `audit:i18n` 的教训不同：这个脚本必须是**门禁**（fail on hit），不是 advisory。
 3. **测试**：为脚本本身写 vitest 单测（fixture 字符串 → 命中/豁免断言），放在 `scripts/audit-tokens.test.mjs` 或纳入现有测试配置可发现的位置。
 4. **PoC 验证（关键路径）**：在 `App.css` 验证 Tailwind v4 下「`.dark` 作用域重定义 `--color-*` 变量」对已生成工具类生效（v4 工具类编译为 `var(--color-x)` 引用，作用域覆盖应生效）。**若 PoC 失败，阶段 1 的暗色方案降级为保留 `.dark` 覆盖 hack 的 token 化版本**（见 §4.4 决策点）。
 
 ### 验收
 
-- `npm run audit:tokens` 存在且有测试；禁用清单为空时通过。
+- `pnpm run audit:tokens` 存在且有测试；禁用清单为空时通过。
 - PoC 结论写入 `docs/memory/2026-08-xx-theme-token-poc.md`。
 
 ---
@@ -130,8 +130,8 @@
 
 ### 验收
 
-- `npm run audit:tokens` 禁用清单生效后全绿。
-- 全量 `npm test`、`npm run build` 绿。
+- `pnpm run audit:tokens` 禁用清单生效后全绿。
+- 全量 `pnpm test`、`pnpm run build` 绿。
 - 与基线截图人工比对无差异（4.5 除外）。
 - `ui-accessibility-reviewer` 过 diff。
 
@@ -223,9 +223,9 @@
 
 ## 9. 质量门禁（每阶段 PR 前）
 
-1. `npm test` 全绿、`npm run build` 通过。
-2. `npm run audit:tokens`（阶段 0 新增）。
-3. `npx vitest run src/i18n`（本计划不新增用户可见字符串，阶段 4 的 `labelKey` 除外——若注册表条目进入 UI 则必须走 `/add-ui-string`）。
+1. `pnpm test` 全绿、`pnpm run build` 通过。
+2. `pnpm run audit:tokens`（阶段 0 新增）。
+3. `pnpm exec vitest run src/i18n`（本计划不新增用户可见字符串，阶段 4 的 `labelKey` 除外——若注册表条目进入 UI 则必须走 `/add-ui-string`）。
 4. `ui-accessibility-reviewer` agent 审 diff。
 5. `/preflight` 全流程。
 

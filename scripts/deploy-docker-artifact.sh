@@ -12,7 +12,7 @@ if [[ "${1:-}" == "--dry-run" ]]; then
 fi
 
 if [[ $# -ne 0 ]]; then
-  printf 'Usage: OFM_DEPLOY_HOST=<server> npm run docker:deploy -- [--dry-run]\n' >&2
+  printf 'Usage: OFM_DEPLOY_HOST=<server> pnpm run docker:deploy -- [--dry-run]\n' >&2
   exit 2
 fi
 
@@ -66,9 +66,9 @@ remote="${deploy_user}@${deploy_host}"
 
 if [[ "$skip_build" != "1" ]]; then
   if (( dry_run == 1 )); then
-    printf '[dry-run] npm run docker:artifact\n'
+    printf '[dry-run] pnpm run docker:artifact\n'
   else
-    npm run docker:artifact
+    pnpm run docker:artifact
   fi
 fi
 

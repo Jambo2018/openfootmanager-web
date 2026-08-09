@@ -5,10 +5,12 @@ ARG RUST_VERSION=1.97.1
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS frontend-builder
 WORKDIR /build
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable \
+    && corepack prepare pnpm@11.0.9 --activate \
+    && pnpm install --frozen-lockfile
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
 FROM --platform=$BUILDPLATFORM rust:${RUST_VERSION}-bookworm AS rust-builder
 ARG TARGETARCH

@@ -112,7 +112,7 @@ docker compose up -d
 在项目根目录执行：
 
 ```bash
-npm run docker:artifact
+pnpm run docker:artifact
 ```
 
 默认构建 `linux/amd64`，产物写入项目内但不纳入 Git 的 `docker-artifacts/`：
@@ -129,7 +129,7 @@ docker-artifacts/
 如果目标服务器本身是 ARM，并且构建机也支持该目标，可以使用：
 
 ```bash
-OFM_DOCKER_PLATFORM=linux/arm64 npm run docker:artifact
+OFM_DOCKER_PLATFORM=linux/arm64 pnpm run docker:artifact
 ```
 
 把整个 `docker-artifacts/` 复制到服务器后执行：
@@ -155,13 +155,13 @@ curl --fail http://127.0.0.1:8080/health/ready
 目标服务器允许 SSH 登录，并且登录用户拥有 Docker 操作权限时，可以先查看执行计划：
 
 ```bash
-OFM_DEPLOY_HOST=服务器地址 npm run docker:deploy -- --dry-run
+OFM_DEPLOY_HOST=服务器地址 pnpm run docker:deploy -- --dry-run
 ```
 
 确认目标地址、端口和部署目录正确后正式执行：
 
 ```bash
-OFM_DEPLOY_HOST=服务器地址 npm run docker:deploy
+OFM_DEPLOY_HOST=服务器地址 pnpm run docker:deploy
 ```
 
 脚本会依次完成本地镜像构建、部署包上传、服务器架构检查、SHA-256 校验、镜像导入、首次环境文件创建、数据目录准备、容器重建和就绪检查。服务器已有的 `.env` 不会被覆盖，`/opt/openfootmanager/data` 不会被删除。
@@ -172,7 +172,7 @@ OFM_DEPLOY_HOST=服务器地址 npm run docker:deploy
 OFM_DEPLOY_HOST=服务器地址 \
 OFM_DEPLOY_USER=root \
 OFM_DEPLOY_PORT=22 \
-npm run docker:deploy
+pnpm run docker:deploy
 ```
 
 认证由本机的 SSH 配置、密钥或密码提示完成，脚本不保存服务器密码。

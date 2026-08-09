@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -30,6 +30,18 @@ afterEach(() => {
 });
 
 describe("deploy-docker-artifact.sh", () => {
+  it("uses pnpm for local builds and Docker frontend dependencies", () => {
+    const deployScript = readFileSync(scriptPath, "utf8");
+    const dockerfile = readFileSync(join(process.cwd(), "Dockerfile"), "utf8");
+
+    expect(deployScript).toContain("pnpm run docker:artifact");
+    expect(deployScript).not.toMatch(/(^|\s)npm run docker:artifact/);
+    expect(dockerfile).toContain("pnpm install --frozen-lockfile");
+    expect(dockerfile).toContain("COPY package.json pnpm-lock.yaml ./");
+    expect(dockerfile).not.toContain("package-lock.json");
+    expect(dockerfile).not.toContain("npm ci");
+  });
+
   it("requires a deployment host", () => {
     const result = spawnSync("bash", [scriptPath, "--dry-run"], {
       cwd: process.cwd(),

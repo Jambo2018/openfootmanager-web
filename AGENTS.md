@@ -9,9 +9,9 @@ project's skills (`/add-ui-string`, `/preflight`, …) and review agents in `.cl
 ## Build and test
 
 ```bash
-npm install
-npm test                                                        # frontend suite
-npm run build                                                   # tsc && vite build
+pnpm install --frozen-lockfile
+pnpm test                                                       # frontend suite
+pnpm run build                                                  # tsc && vite build
 cargo test --manifest-path src-tauri/Cargo.toml --workspace      # backend suite
 cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets
 cargo fmt --manifest-path src-tauri/Cargo.toml --all
@@ -38,6 +38,6 @@ Tauri command tests live in the `openfootmanager_lib` lib target — use
 
 ## Before opening a PR
 
-Run the frontend suite, the backend suite, `npm run build`, and `cargo clippy`. Disclose that the
+Run the frontend suite, the backend suite, `pnpm run build`, and `cargo clippy`. Disclose that the
 change was AI-assisted in the PR description — this is a GPLv3 project and provenance matters.
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).

@@ -74,13 +74,13 @@ Clone the repository and install dependencies:
 ```bash
 git clone https://github.com/openfootmanager/openfootmanager.git
 cd openfootmanager
-npm install
+pnpm install --frozen-lockfile
 ```
 
 Run the development desktop app:
 
 ```bash
-npm run tauri dev
+pnpm run tauri dev
 ```
 
 ## CONTRIBUTING
@@ -98,7 +98,7 @@ Quick contribution checklist:
 3. Run tests before submitting:
 
 ```bash
-npm test
+pnpm test
 cd src-tauri
 cargo test --workspace
 ```
