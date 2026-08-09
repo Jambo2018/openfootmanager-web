@@ -3,19 +3,33 @@
 ARG NODE_VERSION=24.15.0
 ARG RUST_VERSION=1.97.1
 
-FROM node:${NODE_VERSION}-bookworm-slim AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS frontend-builder
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM rust:${RUST_VERSION}-bookworm AS rust-builder
+FROM --platform=$BUILDPLATFORM rust:${RUST_VERSION}-bookworm AS rust-builder
+ARG TARGETARCH
 WORKDIR /build/src-tauri
 COPY src-tauri ./
-RUN cargo build --locked --release -p ofm_web
+RUN if [ "$TARGETARCH" = "amd64" ] && [ "$(dpkg --print-architecture)" != "amd64" ]; then \
+        apt-get update \
+        && apt-get install --no-install-recommends -y gcc-x86-64-linux-gnu g++-x86-64-linux-gnu \
+        && rm -rf /var/lib/apt/lists/* \
+        && rustup target add x86_64-unknown-linux-gnu \
+        && CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc \
+           CXX_x86_64_unknown_linux_gnu=x86_64-linux-gnu-g++ \
+           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
+           cargo build --locked --release -p ofm_web --target x86_64-unknown-linux-gnu \
+        && cp target/x86_64-unknown-linux-gnu/release/ofm_web /build/ofm-web; \
+    else \
+        cargo build --locked --release -p ofm_web \
+        && cp target/release/ofm_web /build/ofm-web; \
+    fi
 
-FROM debian:bookworm-slim AS runtime
+FROM --platform=$TARGETPLATFORM debian:bookworm-slim AS runtime
 RUN apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
@@ -23,7 +37,7 @@ RUN apt-get update \
     && useradd --uid 10001 --gid ofm --no-create-home --home-dir /nonexistent ofm
 
 WORKDIR /app
-COPY --from=rust-builder /build/src-tauri/target/release/ofm_web /usr/local/bin/ofm-web
+COPY --from=rust-builder /build/ofm-web /usr/local/bin/ofm-web
 COPY --from=frontend-builder /build/dist /app/public
 
 ENV OFM_HOST=0.0.0.0 \

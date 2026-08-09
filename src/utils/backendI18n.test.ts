@@ -20,7 +20,8 @@ const originalSettings = useSettingsStore.getState().settings;
 const originalCurrency = useSettingsStore.getState().currency;
 const originalSupportedCurrencies = useSettingsStore.getState().supportedCurrencies;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
   useSettingsStore.setState({
     settings: { ...originalSettings, currency: "EUR", language: "en" },
     currency: { code: "EUR", symbol: "€", exchange_rate: 1 },

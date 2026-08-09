@@ -3,7 +3,7 @@ import { useSettingsStore } from "./settingsStore";
 
 const DEFAULT_SETTINGS = {
   theme: "dark",
-  language: "en",
+  language: "zh-CN",
   currency: "EUR",
   default_match_mode: "live",
   auto_save: true,

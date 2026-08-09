@@ -16,6 +16,8 @@ export const SUPPORTED_LANGUAGES = [
   { code: "tr", labelKey: "settings.languages.tr" },
 ] as const;
 
+export const DEFAULT_LANGUAGE = "zh-CN";
+
 const SUPPORTED_CODES = new Map(
   SUPPORTED_LANGUAGES.map((language) => [
     language.code.toLowerCase(),
@@ -68,23 +70,20 @@ export function resolveSupportedLanguage(locale: string): string {
   return SUPPORTED_CODES.get(base) ?? "en";
 }
 
-/**
- * Detect the best initial language from the runtime locale.
- *
- * Browser environments: uses `navigator.language` (for example: "pt-BR", "es-419", "en-US").
- * Non-browser environments (SSR/tests/Node): falls back to `"en"` when `navigator`
- * is unavailable or does not expose a valid language string.
- *
- * Any provided locale is normalized and mapped by `resolveSupportedLanguage`,
- * which handles region/script variants and unsupported values.
+/** Start every new browser profile in Simplified Chinese.
+ * A persisted user preference is applied by the settings store after startup.
  */
 function detectInitialLanguage(): string {
-  const navLanguage =
-    typeof navigator !== "undefined" && typeof navigator.language === "string"
-      ? navigator.language
-      : "en";
-  return resolveSupportedLanguage(navLanguage);
+  return DEFAULT_LANGUAGE;
 }
+
+function syncDocumentLanguage(locale: string): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = resolveSupportedLanguage(locale);
+  }
+}
+
+i18n.on("languageChanged", syncDocumentLanguage);
 
 export async function changeAppLanguage(locale: string): Promise<string> {
   const resolvedLanguage = resolveSupportedLanguage(locale);

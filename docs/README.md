@@ -34,6 +34,10 @@ Risk and feasibility assessment for converting the current Tauri desktop applica
 
 Implementation plan for the selected single-container Web architecture: React static assets and a Rust/Axum API in one Docker image, with existing SQLite persistence mounted under `/data`. Defines scope, code boundaries, migration phases, testing gates, Docker delivery, deployment, and rollback.
 
+### [RUST_WEB_MIGRATION_IMPLEMENTATION_GUIDE.md](RUST_WEB_MIGRATION_IMPLEMENTATION_GUIDE.md)
+
+OpenFoot Manager Web 改造工作复盘。记录原项目地址、改造前后架构、本次完成的工作、迁移过程中的困难与解决方案、验证结果和当前边界。
+
 ### [RUST_WEB_MIGRATION_STATUS.md](RUST_WEB_MIGRATION_STATUS.md)
 
 Authoritative completion report for the Rust Web migration, including the resulting architecture, verified capabilities, quality gates, Docker evidence, and remaining deployment-environment responsibilities.

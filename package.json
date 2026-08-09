@@ -7,6 +7,8 @@
     "audit:i18n": "node scripts/audit-i18n.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
+    "docker:artifact": "bash scripts/build-docker-artifact.sh",
+    "docker:deploy": "bash scripts/deploy-docker-artifact.sh",
     "preview": "vite preview",
     "lint": "biome lint",
     "lint:fix": "biome lint --write",

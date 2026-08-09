@@ -107,6 +107,76 @@ docker compose pull
 docker compose up -d
 ```
 
+### 5.1 生成离线人工部署包
+
+在项目根目录执行：
+
+```bash
+npm run docker:artifact
+```
+
+默认构建 `linux/amd64`，产物写入项目内但不纳入 Git 的 `docker-artifacts/`：
+
+```text
+docker-artifacts/
+├── openfootmanager-web-0.3.0-linux-amd64.tar
+├── openfootmanager-web-0.3.0-linux-amd64.tar.sha256
+├── compose.yaml
+├── .env.example
+└── WEB_DOCKER_DEPLOYMENT.md
+```
+
+如果目标服务器本身是 ARM，并且构建机也支持该目标，可以使用：
+
+```bash
+OFM_DOCKER_PLATFORM=linux/arm64 npm run docker:artifact
+```
+
+把整个 `docker-artifacts/` 复制到服务器后执行：
+
+```bash
+sha256sum -c openfootmanager-web-0.3.0-linux-amd64.tar.sha256
+docker load -i openfootmanager-web-0.3.0-linux-amd64.tar
+cp .env.example .env
+```
+
+确认 `.env` 中的数据目录和端口后启动：
+
+```bash
+docker compose up -d --no-build
+docker compose ps
+curl --fail http://127.0.0.1:8080/health/ready
+```
+
+镜像架构必须与服务器一致：`x86_64` 对应 `linux/amd64`，`aarch64` 对应 `linux/arm64`。
+
+### 5.2 从本地自动构建、上传并启动
+
+目标服务器允许 SSH 登录，并且登录用户拥有 Docker 操作权限时，可以先查看执行计划：
+
+```bash
+OFM_DEPLOY_HOST=服务器地址 npm run docker:deploy -- --dry-run
+```
+
+确认目标地址、端口和部署目录正确后正式执行：
+
+```bash
+OFM_DEPLOY_HOST=服务器地址 npm run docker:deploy
+```
+
+脚本会依次完成本地镜像构建、部署包上传、服务器架构检查、SHA-256 校验、镜像导入、首次环境文件创建、数据目录准备、容器重建和就绪检查。服务器已有的 `.env` 不会被覆盖，`/opt/openfootmanager/data` 不会被删除。
+
+非默认 SSH 用户或端口可以这样指定：
+
+```bash
+OFM_DEPLOY_HOST=服务器地址 \
+OFM_DEPLOY_USER=root \
+OFM_DEPLOY_PORT=22 \
+npm run docker:deploy
+```
+
+认证由本机的 SSH 配置、密钥或密码提示完成，脚本不保存服务器密码。
+
 检查状态：
 
 ```bash

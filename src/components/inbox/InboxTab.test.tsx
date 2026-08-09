@@ -177,7 +177,9 @@ beforeAll(function defineMatchMedia(): void {
   );
 });
 
-beforeEach(function resetMocks(): void {
+beforeEach(async function resetMocks(): Promise<void> {
+  await i18n.changeLanguage("en");
+  mockTranslationState.language = "en";
   mockedInvoke.mockReset();
   useSettingsStore.setState({
     settings: {

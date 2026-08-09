@@ -5,6 +5,7 @@
 .agents
 node_modules
 dist
+docker-artifacts
 coverage
 src-tauri/target
 docs

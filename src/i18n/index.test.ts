@@ -30,12 +30,14 @@ describe("i18n lazy loading", () => {
     await changeAppLanguage("en");
   });
 
-  it("initializes with the active language resources instead of all locales", async () => {
+  it("initializes new browser sessions in Simplified Chinese", async () => {
     await i18nReady;
 
+    expect(i18n.language).toBe("zh-CN");
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(i18n.hasResourceBundle("zh-CN", "translation")).toBe(true);
     expect(i18n.hasResourceBundle("en", "translation")).toBe(true);
     expect(i18n.hasResourceBundle("pt-BR", "translation")).toBe(false);
-    expect(i18n.hasResourceBundle("zh-CN", "translation")).toBe(false);
   });
 
   it("loads a locale bundle on demand when the app language changes", async () => {
@@ -44,6 +46,7 @@ describe("i18n lazy loading", () => {
     await changeAppLanguage("ru-RU");
 
     expect(i18n.language).toBe("ru");
+    expect(document.documentElement.lang).toBe("ru");
     expect(i18n.hasResourceBundle("ru", "translation")).toBe(true);
   });
 });

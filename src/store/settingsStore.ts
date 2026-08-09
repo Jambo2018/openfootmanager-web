@@ -28,7 +28,7 @@ interface SettingsResponse {
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
-  language: "en",
+  language: "zh-CN",
   currency: "EUR",
   default_match_mode: "live",
   auto_save: true,

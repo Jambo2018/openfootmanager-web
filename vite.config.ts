@@ -147,10 +147,15 @@ export default defineConfig(async ({ command }) => ({
   test: {
     environment: "jsdom",
     globals: true,
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     setupFiles: ["src/test-setup.ts"],
     coverage: {
-      exclude: ["src/i18n/locales/**", "src/**/*.test.{ts,tsx}", "src/test-setup.ts"],
+      exclude: [
+        "src/i18n/locales/**",
+        "src/**/*.test.{ts,tsx}",
+        "scripts/**/*.test.ts",
+        "src/test-setup.ts",
+      ],
     },
   },
 
