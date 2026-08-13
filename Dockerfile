@@ -17,7 +17,11 @@ ARG TARGETARCH
 WORKDIR /build/src-tauri
 COPY src-tauri ./
 RUN if [ "$TARGETARCH" = "amd64" ] && [ "$(dpkg --print-architecture)" != "amd64" ]; then \
-        apt-get update \
+        sed -i \
+            -e 's|deb.debian.org|mirrors.aliyun.com|g' \
+            -e 's|security.debian.org|mirrors.aliyun.com|g' \
+            /etc/apt/sources.list.d/debian.sources \
+        && apt-get update \
         && apt-get install --no-install-recommends -y gcc-x86-64-linux-gnu g++-x86-64-linux-gnu \
         && rm -rf /var/lib/apt/lists/* \
         && rustup target add x86_64-unknown-linux-gnu \
@@ -32,7 +36,11 @@ RUN if [ "$TARGETARCH" = "amd64" ] && [ "$(dpkg --print-architecture)" != "amd64
     fi
 
 FROM --platform=$TARGETPLATFORM debian:bookworm-slim AS runtime
-RUN apt-get update \
+RUN sed -i \
+        -e 's|deb.debian.org|mirrors.aliyun.com|g' \
+        -e 's|security.debian.org|mirrors.aliyun.com|g' \
+        /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 ofm \
