@@ -16,6 +16,15 @@ FROM --platform=$BUILDPLATFORM rust:${RUST_VERSION}-bookworm AS rust-builder
 ARG TARGETARCH
 WORKDIR /build/src-tauri
 COPY src-tauri ./
+# Use a sparse registry mirror for both the index and crate archives. Without
+# source replacement Cargo still downloads archives from static.crates.io.
+RUN mkdir -p /root/.cargo \
+    && printf '%s\n' \
+        '[source.crates-io]' \
+        'replace-with = "rsproxy"' \
+        '[source.rsproxy]' \
+        'registry = "sparse+https://rsproxy.cn/index/"' \
+        > /root/.cargo/config.toml
 RUN if [ "$TARGETARCH" = "amd64" ] && [ "$(dpkg --print-architecture)" != "amd64" ]; then \
         sed -i \
             -e 's|deb.debian.org|mirrors.aliyun.com|g' \

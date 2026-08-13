@@ -1,24 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// @ts-expect-error process is a nodejs global
-const host = process.env.TAURI_DEV_HOST;
-
 // ── Build-time version constants ──
-// The base semver lives in src-tauri/tauri.conf.json and only changes when a
-// release stream branches (odd minor = unstable, even minor = stable). Channel,
-// commit and build date are injected here so nothing has to be committed per build.
+// The base semver lives in package.json. Channel, commit and build date are
+// injected at build time so no generated metadata is needed in the repository.
 
 function readBaseVersion(): string {
-  const configPath = fileURLToPath(
-    new URL("./src-tauri/tauri.conf.json", import.meta.url),
-  );
-  const config = JSON.parse(readFileSync(configPath, "utf8")) as {
+  const config = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
     version?: string;
   };
 
@@ -132,6 +124,15 @@ function manualChunks(id: string): string | undefined {
 // https://vite.dev/config/
 export default defineConfig(async ({ command }) => ({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@tauri-apps/api/core": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
+      "@tauri-apps/api/event": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
+      "@tauri-apps/api/window": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
+      "@tauri-apps/plugin-dialog": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
+      "@tauri-apps/plugin-opener": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
+    },
+  },
   define: (() => {
     const version = readBaseVersion();
 
@@ -159,9 +160,6 @@ export default defineConfig(async ({ command }) => ({
     },
   },
 
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
   build: {
     rollupOptions: {
@@ -170,20 +168,10 @@ export default defineConfig(async ({ command }) => ({
       },
     },
   },
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1420,
-    strictPort: true,
-    host: host || false,
-    hmr: host
-      ? {
-        protocol: "ws",
-        host,
-        port: 1421,
-      }
-      : undefined,
+    port: 5173,
+    strictPort: false,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
   },

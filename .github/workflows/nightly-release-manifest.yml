@@ -59,7 +59,7 @@ jobs:
 
           version="${INPUT_RELEASE_VERSION:-}"
           if [ -z "$version" ]; then
-            base_version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+            base_version="$(node -p "require('./package.json').version")"
             version="${base_version}-nightly.$(date -u +%Y%m%d)+${GITHUB_SHA::7}"
           fi
 
@@ -74,7 +74,7 @@ jobs:
           RELEASE_STREAM: nightly
           RELEASE_MANIFEST_FILE: nightly-release-manifest.json
           RELEASE_CHECKSUMS_FILE: nightly-checksums.txt
-          RELEASE_SOURCE_WORKFLOW_FILE: ${{ github.event_name == 'release' && 'nightly-tauri-action.yml' || '' }}
+          RELEASE_SOURCE_WORKFLOW_FILE: ${{ '' }}
           RELEASE_SOURCE_WORKFLOW_BRANCH: ${{ github.event_name == 'release' && github.event.release.target_commitish == 'develop' && 'develop' || '' }}
           RELEASE_SOURCE_WORKFLOW_HEAD_SHA: ${{ github.event_name == 'release' && github.event.release.target_commitish != 'develop' && github.event.release.target_commitish || '' }}
         run: node .github/scripts/generate-release-manifest.mjs

@@ -20,6 +20,13 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
+  "paths": {
+    "@tauri-apps/api/core": ["src/test-tauri-shim.ts"],
+    "@tauri-apps/api/event": ["src/test-tauri-shim.ts"],
+    "@tauri-apps/api/window": ["src/test-tauri-shim.ts"],
+    "@tauri-apps/plugin-dialog": ["src/test-tauri-shim.ts"],
+    "@tauri-apps/plugin-opener": ["src/test-tauri-shim.ts"]
+  },
   "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

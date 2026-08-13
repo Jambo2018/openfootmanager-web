@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { beforeEach } from "vitest";
 
-let commandModulePromise: Promise<typeof import("@tauri-apps/api/core")> | null = null;
+import * as commandModule from "./test-tauri-shim";
+
+let commandModulePromise: Promise<typeof commandModule> | null = null;
 
 beforeEach(() => {
   commandModulePromise = null;
@@ -151,7 +153,7 @@ async function commandBackedFetch(
 
   if (!command) return new Response(JSON.stringify({ error: { key: "test.unmappedRoute", params: { method, path } } }), { status: 404, headers: { "content-type": "application/json" } });
   try {
-    commandModulePromise ??= import("@tauri-apps/api/core");
+    commandModulePromise ??= Promise.resolve(commandModule);
     const { invoke } = await commandModulePromise;
     const result = args === undefined ? await invoke(command) : await invoke(command, args);
     if (result === undefined) return new Response(null, { status: 204 });

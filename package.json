@@ -15,15 +15,11 @@
     "lint:fix": "biome lint --write",
     "format:check": "biome format",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "tauri": "tauri"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.2.8",
     "@fontsource/inter": "^5.2.8",
-    "@tauri-apps/api": "2.11",
-    "@tauri-apps/plugin-dialog": "^2.7.1",
-    "@tauri-apps/plugin-opener": "^2",
     "country-flag-icons": "^1.6.15",
     "i18n-iso-countries": "^7.14.0",
     "i18next": "^26.0.3",
@@ -39,7 +35,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.5",
     "@tailwindcss/vite": "^4.2.2",
-    "@tauri-apps/cli": "^2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.14",

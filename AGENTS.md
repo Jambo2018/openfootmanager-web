@@ -1,5 +1,24 @@
 # AGENTS.md
 
+<!-- @spec-skill:section begin id="preflight" version="1.1.0" -->
+# ⚠️ 强制执行前置工作流 (Pre-flight Checklist)
+在处理任何用户的编码任务之前，你**必须**严格按顺序执行以下步骤。如果未完成以下步骤，**严禁**生成或修改任何代码。
+
+## 步骤 1：读取核心规范
+- 动作：调用文件读取工具（如 `read_file` 或 `cat`）。
+- 目标路径：`./CLAUDE.md`
+- 要求：必须完整读取该文件的全部内容。
+
+## 步骤 2：解析并读取间接引用
+- 动作：分析 `./CLAUDE.md` 的内容。
+- 规则：如果文件中包含对其他文件的引用（例如 `@xxx.md`、`./xxx.md` 或 `[xxx](xxx.md)`），你必须**继续调用文件读取工具**，将这些被引用的文件内容也加载到当前上下文中。
+- 递归：直到所有直接和间接引用的规范文件都被读取完毕。
+
+## 步骤 3：确认并开始任务
+- 动作：在内心确认所有架构和规范已加载。
+- 开始执行用户请求的编码任务，且后续所有代码生成必须严格遵循已读取的规范。
+<!-- @spec-skill:section end id="preflight" -->
+
 Conventions for AI coding agents contributing to OpenFoot Manager. Tool-agnostic — Claude Code,
 Cursor, Copilot, Codex, Aider, or anything else.
 

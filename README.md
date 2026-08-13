@@ -3,7 +3,6 @@
 ![Openfoot logo](images/openfootlogo.svg)
 
 [![Rust](https://shields.io/badge/-Rust-FF4500?style=flat&logo=rust)](https://www.rust-lang.org/)
-[![Tauri](https://shields.io/badge/-Tauri-2E8B57?style=flat&logo=tauri)](https://tauri.app/)
 [![React](https://shields.io/badge/-React_19-1434A4?style=flat&logo=react)](https://react.dev/)
 [![Docker](https://shields.io/badge/-Docker-2496ED?style=flat&logo=docker)](https://www.docker.com/)
 
@@ -224,17 +223,7 @@ ofm-web（唯一业务进程）
 
 - **Rust**（通过 `rustup`）
 - **Node.js** 20+ 和 **pnpm**（`corepack enable`）
-- 目标操作系统的 Tauri 系统依赖--见 [Tauri Prerequisites Guide](https://v2.tauri.app/start/prerequisites/)
 - **Docker**（仅 Web/容器运行时需要）
-
-### 桌面应用（Tauri）
-
-```bash
-git clone https://github.com/openfootmanager/openfootmanager.git
-cd openfootmanager
-pnpm install --frozen-lockfile
-pnpm run tauri dev
-```
 
 ### Web / Docker（单容器）
 
@@ -255,24 +244,6 @@ OFM_DEPLOY_HOST=服务器地址 pnpm run docker:deploy -- --dry-run   # 先预�
 OFM_DEPLOY_HOST=服务器地址 pnpm run docker:deploy                 # 正式执行
 ```
 
-### MCP 服务器（AI 智能体）
-
-开启 `mcp` feature 编译，并启动一个无头智能体实例：
-
-```bash
-cd src-tauri
-cargo build --features mcp
-
-openfootmanager \
-  --mcp-port 3001 \
-  --mcp-mode competition \
-  --mcp-auto-start "/path/to/world.json,team_id" \
-  --no-gui \
-  --manager-name "Agent Alpha"
-```
-
-智能体通过 MCP SSE 连接 `http://localhost:3001/mcp`。完整 CLI 参考、工具列表与 competition 模式限制见 [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md)。
-
 ### 运行测试
 
 ```bash
@@ -284,13 +255,12 @@ cargo test --manifest-path src-tauri/Cargo.toml --workspace
 cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets
 ```
 
-> **注意：** Tauri 命令的测试位于 `openfootmanager_lib` 这个 lib target 中。请使用 `cargo test --manifest-path src-tauri/Cargo.toml --lib`--`cargo test --bin` 匹配不到任何测试，因为 `[lib] name` 被故意加了后缀。
 
 ## 文档
 
 | 文档 | 内容 |
 |------|------|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | crate 依赖图、状态管理、Tauri 命令表、数据流 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | crate 依赖图、状态管理、HTTP API、数据流 |
 | [docs/GAME_SYSTEMS.md](docs/GAME_SYSTEMS.md) | 训练、教练组、特质、赛程、收件箱、新闻、财务、转会 |
 | [docs/MATCH_SIMULATION.md](docs/MATCH_SIMULATION.md) | 比赛引擎：区域模型、动作解析、属性、直播比赛、AI |
 | [docs/MCP_SERVER.md](docs/MCP_SERVER.md) | MCP 服务器：89 个工具、competition 模式、传输协议 |

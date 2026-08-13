@@ -1,6 +1,6 @@
 # Frontend guidance — `src/`
 
-React 19 + TypeScript + Tailwind v4, talking to the Rust backend over Tauri `invoke()`.
+React 19 + TypeScript + Tailwind v4, talking to the Rust backend over same-origin HTTP APIs.
 Read [`../CLAUDE.md`](../CLAUDE.md) first for the project-wide rules.
 
 ---
@@ -99,7 +99,7 @@ Two Zustand stores in `src/store/`: `gameStore` (active game, manager, `hasActiv
 - **Never mutate store state from a component.** Copy, then set. There is regression history here
   (`fix/hometab-store-mutation`) — a component mutated a store array in place and the UI silently
   desynced.
-- Backend calls go through `src/services/*Service.ts`, never a raw `invoke()` in a component.
+- Backend calls go through `src/services/*Service.ts`, never a raw `fetch()` in a component.
   The service layer is where types and error handling live.
 
 ---

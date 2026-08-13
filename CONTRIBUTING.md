@@ -69,7 +69,7 @@ This project uses **Rust** for the backend and **Node.js/npm** for the frontend.
 
 1. Ensure you have [Rust](https://www.rust-lang.org/tools/install) installed.
 2. Ensure you have [Node.js](https://nodejs.org/) (v18+) installed.
-3. Install Tauri prerequisites for your OS following the [official Tauri guide](https://v2.tauri.app/start/prerequisites/).
+3. Install Docker Desktop if you want to run the bundled Web service locally.
 
 After cloning the repository, install the frontend dependencies:
 
@@ -80,7 +80,7 @@ npm install
 To run the debug version of the project (starts both the Vite server and the Tauri app):
 
 ```bash
-npm run tauri dev
+npm run dev
 ```
 
 ### Understanding the code
@@ -146,7 +146,7 @@ So a user on `0.3.x` knows they are on an unstable build just from the number.
 
 The base version lives in three files that must stay in sync:
 
-- `src-tauri/tauri.conf.json` (the source of truth the build reads)
+- `package.json` (the source of truth the build reads)
 - `src-tauri/Cargo.toml`
 - `package.json`
 
