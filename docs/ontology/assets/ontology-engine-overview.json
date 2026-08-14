@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "mode": "architecture",
+  "template_type": "architecture",
+  "style": 1,
+  "quality_profile": "showcase",
+  "width": 1200,
+  "height": 760,
+  "title": "从本体到模拟引擎：可解释经营闭环",
+  "subtitle": "动作改变世界状态，状态驱动经营旅程；引擎保留事件、守恒与因果证据",
+  "containers": [
+    {
+      "id": "ontology-loop",
+      "x": 40,
+      "y": 110,
+      "width": 1120,
+      "height": 270,
+      "label": "本体与玩法闭环",
+      "header_prefix": "01"
+    },
+    {
+      "id": "engine-pipeline",
+      "x": 40,
+      "y": 420,
+      "width": 1120,
+      "height": 210,
+      "label": "确定性引擎流水线",
+      "header_prefix": "02"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "actions",
+      "kind": "rect",
+      "x": 75,
+      "y": 190,
+      "width": 190,
+      "height": 68,
+      "label": "L3 可执行动作",
+      "sublabel": "玩家 · 管理者 · 竞争者",
+      "fill": "#eff6ff",
+      "stroke": "#3b82f6",
+      "flat": true
+    },
+    {
+      "id": "ontology",
+      "kind": "double_rect",
+      "x": 335,
+      "y": 190,
+      "width": 210,
+      "height": 68,
+      "label": "L2 世界状态",
+      "sublabel": "对象 · 关系 · 状态 · 事件",
+      "fill": "#faf5ff",
+      "stroke": "#8b5cf6",
+      "flat": true
+    },
+    {
+      "id": "journeys",
+      "kind": "rect",
+      "x": 615,
+      "y": 190,
+      "width": 190,
+      "height": 68,
+      "label": "L1 可观察旅程",
+      "sublabel": "条件分支与时间延迟",
+      "fill": "#fff7ed",
+      "stroke": "#f97316",
+      "flat": true
+    },
+    {
+      "id": "outcomes",
+      "kind": "speech",
+      "x": 875,
+      "y": 190,
+      "width": 220,
+      "height": 68,
+      "label": "WIN · RETRY · LOST",
+      "sublabel": "生存 · 成长 · 失败与恢复",
+      "fill": "#ecfdf5",
+      "stroke": "#10b981",
+      "flat": true
+    },
+    {
+      "id": "signals",
+      "kind": "document",
+      "x": 495,
+      "y": 300,
+      "width": 280,
+      "height": 50,
+      "label": "经营信号与因果解释",
+      "sublabel": "覆盖 · 强度 · 时间 · 转化 · 结果",
+      "fill": "#f8fafc",
+      "stroke": "#64748b",
+      "flat": true
+    },
+    {
+      "id": "commands",
+      "kind": "rect",
+      "x": 65,
+      "y": 495,
+      "width": 130,
+      "height": 70,
+      "label": "命令与权限",
+      "sublabel": "意图 · 前置条件",
+      "fill": "#eff6ff",
+      "stroke": "#3b82f6",
+      "flat": true
+    },
+    {
+      "id": "snapshot",
+      "kind": "document",
+      "x": 235,
+      "y": 495,
+      "width": 130,
+      "height": 70,
+      "label": "冻结快照",
+      "sublabel": "真值 · 计划 · 观察",
+      "fill": "#f8fafc",
+      "stroke": "#64748b",
+      "flat": true
+    },
+    {
+      "id": "hybrid",
+      "kind": "double_rect",
+      "x": 405,
+      "y": 485,
+      "width": 190,
+      "height": 90,
+      "label": "混合模拟内核",
+      "sublabel": "事件队列 · 主体 · 节拍\n存量与流量",
+      "fill": "#faf5ff",
+      "stroke": "#8b5cf6",
+      "flat": true
+    },
+    {
+      "id": "commit",
+      "kind": "rect",
+      "x": 635,
+      "y": 495,
+      "width": 130,
+      "height": 70,
+      "label": "校验与提交",
+      "sublabel": "守恒 · 两阶段解析",
+      "fill": "#fff7ed",
+      "stroke": "#f97316",
+      "flat": true
+    },
+    {
+      "id": "journal",
+      "kind": "cylinder",
+      "x": 805,
+      "y": 495,
+      "width": 140,
+      "height": 70,
+      "label": "事件与账务日志",
+      "sublabel": "种子 · 规则 · 因果链",
+      "fill": "#ecfdf5",
+      "stroke": "#10b981"
+    },
+    {
+      "id": "projection",
+      "kind": "speech",
+      "x": 985,
+      "y": 495,
+      "width": 110,
+      "height": 70,
+      "label": "投影",
+      "sublabel": "报告",
+      "fill": "#f8fafc",
+      "stroke": "#64748b",
+      "flat": true
+    }
+  ],
+  "arrows": [
+    {
+      "id": "action-state",
+      "source": "actions",
+      "target": "ontology",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control",
+      "label": "改变"
+    },
+    {
+      "id": "state-journey",
+      "source": "ontology",
+      "target": "journeys",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "data",
+      "label": "驱动分支"
+    },
+    {
+      "id": "journey-outcome",
+      "source": "journeys",
+      "target": "outcomes",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control",
+      "label": "累积"
+    },
+    {
+      "id": "state-signals",
+      "source": "ontology",
+      "target": "signals",
+      "source_port": "bottom",
+      "target_port": "left",
+      "flow": "data",
+      "label": "观测",
+      "corridor_y": [275]
+    },
+    {
+      "id": "journey-signals",
+      "source": "journeys",
+      "target": "signals",
+      "source_port": "bottom",
+      "target_port": "right",
+      "flow": "data",
+      "label": "解释",
+      "corridor_y": [275]
+    },
+    {
+      "id": "command-snapshot",
+      "source": "commands",
+      "target": "snapshot",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control"
+    },
+    {
+      "id": "snapshot-engine",
+      "source": "snapshot",
+      "target": "hybrid",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "data"
+    },
+    {
+      "id": "engine-commit",
+      "source": "hybrid",
+      "target": "commit",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control"
+    },
+    {
+      "id": "commit-journal",
+      "source": "commit",
+      "target": "journal",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "write"
+    },
+    {
+      "id": "journal-projection",
+      "source": "journal",
+      "target": "projection",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "read"
+    }
+  ],
+  "legend_orientation": "horizontal",
+  "legend_x": 48,
+  "legend_y": 645,
+  "legend_locked": true,
+  "legend": [
+    {"flow": "control", "label": "动作 / 控制"},
+    {"flow": "data", "label": "状态 / 数据"},
+    {"flow": "write", "label": "原子写入"},
+    {"flow": "feedback", "label": "学习反馈"}
+  ],
+  "footer": "Ontology → Simulation → Evidence · Style 1 Flat Icon",
+  "footer_x": 48,
+  "footer_y": 720
+}

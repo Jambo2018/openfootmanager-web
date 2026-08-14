@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenFoot Manager World Model</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="shell-page">
+  <div class="world-layout">
+    <aside class="world-sidebar" aria-label="世界模型章节">
+      <div class="world-brand">
+        <div class="brand-eyebrow">FOOTBALL ONTOLOGY</div>
+        <h1>OpenFoot Manager<br>World Model</h1>
+        <p>从足球世界如何运行，到经理怎样改变它</p>
+      </div>
+      <nav class="world-nav" id="world-nav">
+        <button class="nav-item active" data-src="pages/overview.html" data-title="项目全景与建模目标" type="button"><span>1</span><b>项目全景与建模目标</b></button>
+        <button class="nav-item" data-src="pages/layers.html" data-title="足球经理世界模型分层" type="button"><span>2</span><b>足球经理世界模型分层</b></button>
+
+        <div class="nav-section"><span>3</span><b>L1：可观察旅程层</b></div>
+        <button class="nav-item nav-child" data-src="pages/l1-map.html" data-title="L1 Ontology Map" type="button"><span>3.1</span><b>L1 Ontology Map</b><small>八条旅程的全链路总览与单条追因</small></button>
+        <button class="nav-item nav-child" data-src="pages/l1-data.html" data-title="L1 数据结构" type="button"><span>3.2</span><b>L1 数据结构</b></button>
+        <button class="nav-item nav-child" data-src="pages/simulator.html" data-title="蒙特卡洛路径模拟" type="button"><span>3.3</span><b>蒙特卡洛路径模拟</b></button>
+
+        <div class="nav-section"><span>4</span><b>L2：足球世界状态层</b></div>
+        <button class="nav-item nav-child" data-src="pages/l2-method.html" data-title="L2 产出方法论" type="button"><span>4.1</span><b>L2 产出方法论</b><small>以 y=f(x) 连接分岔概率与联合状态</small></button>
+        <button class="nav-item nav-child" data-src="pages/l2-factors.html" data-title="L1 分岔与 L2 因素" type="button"><span>4.2</span><b>L1 分岔与 L2 因素</b><small>从路径分岔口穷举影响因素</small></button>
+        <button class="nav-item nav-child" data-src="pages/l2-objects.html" data-title="按对象汇总关系" type="button"><span>4.3</span><b>按对象汇总关系</b></button>
+        <button class="nav-item nav-child" data-src="pages/l2-signals.html" data-title="Signal 产出方法" type="button"><span>4.4</span><b>Signal 产出方法</b></button>
+
+        <div class="nav-section"><span>5</span><b>L3：经理动作层</b></div>
+        <button class="nav-item nav-child" data-src="pages/l3-actions.html" data-title="L3 经理动作层" type="button"><span>5.1</span><b>L3 经理动作层</b></button>
+        <button class="nav-item" data-src="pages/world-loop.html" data-title="世界反馈闭环" type="button"><span>6</span><b>世界反馈闭环</b></button>
+      </nav>
+    </aside>
+
+    <main class="world-content">
+      <header class="world-topbar">
+        <div>
+          <div class="topbar-eyebrow">OPENFOOT MANAGER · WORLD MODEL</div>
+          <h2 id="current-title">项目全景与建模目标</h2>
+          <p>把可观察旅程、世界状态与经理动作咬合成可追因、可模拟、可干预的足球世界</p>
+        </div>
+        <div class="topbar-legend" aria-label="本体层级图例">
+          <span class="legend-l1">L1 旅程</span><span class="legend-l2">L2 状态</span><span class="legend-l3">L3 动作</span>
+        </div>
+      </header>
+      <div class="world-page-shell">
+        <iframe id="world-frame" title="项目全景与建模目标" src="pages/overview.html"></iframe>
+      </div>
+    </main>
+  </div>
+  <script>
+    (() => {
+      const frame = document.getElementById("world-frame");
+      const title = document.getElementById("current-title");
+      const content = document.querySelector(".world-content");
+      const buttons = [...document.querySelectorAll(".nav-item")];
+      const activate = (button) => {
+        buttons.forEach((item) => item.classList.toggle("active", item === button));
+        content.classList.toggle("dense-map-mode", button.dataset.src === "pages/l1-map.html");
+        frame.src = button.dataset.src;
+        frame.title = button.dataset.title;
+        title.textContent = button.dataset.title;
+        try { history.replaceState(null, "", `#${button.dataset.src.replace("pages/", "").replace(".html", "")}`); } catch (_) {}
+      };
+      buttons.forEach((button) => button.addEventListener("click", () => activate(button)));
+      const requested = location.hash.slice(1);
+      const initial = buttons.find((button) => button.dataset.src === `pages/${requested}.html`);
+      if (initial) activate(initial);
+    })();
+  </script>
+</body>
+</html>
