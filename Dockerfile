@@ -1,7 +1,7 @@
-# syntax=docker/dockerfile:1
 
 ARG NODE_VERSION=24.15.0
 ARG RUST_VERSION=1.97.1
+ARG TARGETPLATFORM=linux/arm64
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS frontend-builder
 WORKDIR /build
@@ -44,7 +44,7 @@ RUN if [ "$TARGETARCH" = "amd64" ] && [ "$(dpkg --print-architecture)" != "amd64
         && cp target/release/ofm_web /build/ofm-web; \
     fi
 
-FROM --platform=$TARGETPLATFORM debian:bookworm-slim AS runtime
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS runtime
 RUN sed -i \
         -e 's|deb.debian.org|mirrors.aliyun.com|g' \
         -e 's|security.debian.org|mirrors.aliyun.com|g' \
