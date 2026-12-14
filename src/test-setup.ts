@@ -1,14 +1,4 @@
 import "@testing-library/jest-dom/vitest";
-import { beforeEach } from "vitest";
-
-import * as commandModule from "./test-tauri-shim";
-
-let commandModulePromise: Promise<typeof commandModule> | null = null;
-
-beforeEach(() => {
-  commandModulePromise = null;
-});
-
 // Legacy component tests mock desktop commands directly. Production now uses
 // same-origin HTTP only, so this test-only adapter translates those requests
 // back to the command names the existing fixtures already understand. Service
@@ -153,8 +143,7 @@ async function commandBackedFetch(
 
   if (!command) return new Response(JSON.stringify({ error: { key: "test.unmappedRoute", params: { method, path } } }), { status: 404, headers: { "content-type": "application/json" } });
   try {
-    commandModulePromise ??= Promise.resolve(commandModule);
-    const { invoke } = await commandModulePromise;
+    const { invoke } = await import("@tauri-apps/api/core");
     const result = args === undefined ? await invoke(command) : await invoke(command, args);
     if (result === undefined) return new Response(null, { status: 204 });
     return new Response(JSON.stringify(result), { status: 200, headers: { "content-type": "application/json" } });

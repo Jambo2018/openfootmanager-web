@@ -126,11 +126,11 @@ export default defineConfig(async ({ command }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@tauri-apps/api/core": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
-      "@tauri-apps/api/event": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
-      "@tauri-apps/api/window": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
-      "@tauri-apps/plugin-dialog": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
-      "@tauri-apps/plugin-opener": new URL("./src/test-tauri-shim.ts", import.meta.url).pathname,
+      "@tauri-apps/api/core": new URL("./src/test-tauri-core.ts", import.meta.url).pathname,
+      "@tauri-apps/api/event": new URL("./src/test-tauri-event.ts", import.meta.url).pathname,
+      "@tauri-apps/api/window": new URL("./src/test-tauri-window.ts", import.meta.url).pathname,
+      "@tauri-apps/plugin-dialog": new URL("./src/test-tauri-dialog.ts", import.meta.url).pathname,
+      "@tauri-apps/plugin-opener": new URL("./src/test-tauri-opener.ts", import.meta.url).pathname,
     },
   },
   define: (() => {
