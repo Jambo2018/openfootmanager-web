@@ -56,3 +56,7 @@ test-world.json
 # trigger the file watcher and restart the app)
 /src-tauri/data/*.ofm
 /src-tauri/databases/*.ofm
+
+# Local project notes
+/docs/memory/
+/docs/pitfalls/
