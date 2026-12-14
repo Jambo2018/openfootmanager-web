@@ -1,5 +1,9 @@
 # CONTRIBUTING
 
+> **Branch note.** This fork uses `master` as its integration and default branch.
+> The upstream `develop` branch is retained unchanged as an archive; new pull requests
+> should target `master`.
+
 This repository is an independent, web-only fork of OpenFoot Manager. The upstream project is a Tauri desktop application; this fork ships the game as a single self-hosted web container. See NOTICE.md for attribution.
 
 Thank you for taking the time to read this and for showing your interest in supporting the project.
@@ -98,7 +102,7 @@ The frontend is built with React, TypeScript, and TailwindCSS in the `src/` dire
 
 ### Fork and Pull
 
-We work with a [Fork & Pull](https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests#fork--pull) method. Fork this repo, write your code in a feature branch (make sure it is up to date with the `develop` branch), and open a **Pull Request** targeting `develop`, describing your changes and referencing the **Issue** that inspired your code when applicable.
+We work with a [Fork & Pull](https://docs.github.com/en/github/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests#fork--pull) method. Fork this repo, write your code in a feature branch (make sure it is up to date with the `master` branch), and open a **Pull Request** targeting `master`, describing your changes and referencing the **Issue** that inspired your code when applicable.
 
 If you're working on a new feature that has no prior **Issue** related to it, please open an **Issue** describing the feature and then reference it in your new **Pull Request**.
 
@@ -138,8 +142,7 @@ If your change affects both layers, run both test suites.
 
 We follow the odd/even convention used by projects like GNOME and PCSX2:
 
-- **Odd minor versions (`0.3.x`)** are the *unstable* stream. They live on `develop` and are
-  published as nightlies.
+- **Odd minor versions (`0.3.x`)** are the *unstable* stream. Upstream nightlies live on `develop`; this fork integrates on `master`.
 - **Even minor versions (`0.4.x`)** are *stable* releases, cut from the `release` branch.
 
 So a user on `0.3.x` knows they are on an unstable build just from the number.
@@ -188,7 +191,7 @@ the following must hold:
 The full-season playthrough is currently a manual check. An automated scenario suite driving the game
 through the browser is planned for 0.4.0, and joins this list when it lands.
 
-Nightlies carry none of these promises, which is the entire point of having two streams: `develop` can
+Nightlies carry none of these promises, which is the entire point of having two streams: `master` can
 move fast because `release` is the thing that has to be trustworthy.
 
 ### Release workflows

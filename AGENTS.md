@@ -49,8 +49,8 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --all
    that reach SQLite need repository and migration edits too — see `src-tauri/CLAUDE.md`.
 5. **No `any` in TypeScript; Tailwind utilities, not raw CSS.** Design tokens are defined in
    `src/App.css` under `@theme`; use token classes, never hex literals.
-6. **Conventional commits on a branch off `develop`**, e.g. `fix(ui):`, `feat(world-cup):`,
-   `test(training):`. PRs target `develop`. Never commit to `develop` directly.
+6. **Conventional commits on a branch off `master`**, e.g. `fix(ui):`, `feat(world-cup):`,
+   `test(training):`. PRs target `master`. Never commit to `master` directly.
 
 ## Before opening a PR
 

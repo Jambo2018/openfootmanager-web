@@ -83,8 +83,8 @@ curl --fail http://127.0.0.1:8080/health/ready
 5. **No any in TypeScript. Tailwind utilities, not raw CSS.** Design tokens live in src/App.css
    under @theme; use token classes, never hex literals.
 
-6. **Conventional commits on a branch off develop.** Examples: fix(ui):, feat(world-cup):,
-   test(training):, refactor(review):, chore(...). Never commit directly to develop.
+6. **Conventional commits on a branch off master.** Examples: fix(ui):, feat(world-cup):,
+   test(training):, refactor(review):, chore(...). Never commit directly to master.
 
 ---
 
