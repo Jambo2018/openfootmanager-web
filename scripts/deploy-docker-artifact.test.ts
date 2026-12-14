@@ -74,7 +74,7 @@ describe("deploy-docker-artifact.sh", () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("root@192.0.2.10:22");
-    expect(result.stdout).toContain("/opt/openfootmanager/app");
+    expect(result.stdout).toContain("/opt/openfootmanager-web/app");
     expect(result.stdout).toContain("docker compose up -d --no-build --force-recreate");
   });
 });

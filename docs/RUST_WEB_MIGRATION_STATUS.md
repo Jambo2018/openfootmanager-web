@@ -1,3 +1,5 @@
+> **Historical status report.** It describes the migration that still retained the desktop entry point. The current fork is web-only; see [WEB_ARCHITECTURE.md](WEB_ARCHITECTURE.md).
+
 # Rust 同源 Web 迁移实施状态
 
 **更新时间：** 2026-08-07

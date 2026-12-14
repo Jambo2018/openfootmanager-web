@@ -1,3 +1,5 @@
+> **Historical document.** This describes the pre-fork Tauri desktop architecture. The current web-only architecture is in [WEB_ARCHITECTURE.md](WEB_ARCHITECTURE.md). Crate counts, command tables and routes below are outdated.
+
 # Architecture
 
 OpenFoot Manager is a desktop football management simulation built with **Tauri** (Rust backend) and **React** (TypeScript frontend). This document describes the project structure, key architectural decisions, and how the pieces fit together.

@@ -7,7 +7,7 @@
 ```text
 HTTPS 入口（可选）
   └─ http://127.0.0.1:8080
-      └─ openfootmanager 容器
+      └─ openfootmanager-web 容器
           └─ ofm-web
               ├─ React 静态页面
               ├─ /api/v1/*
@@ -41,12 +41,12 @@ Rust 发布构建比运行时更消耗资源，建议：
 
 ## 3. 准备数据目录
 
-示例路径为 `/opt/openfootmanager/data`：
+示例路径为 `/opt/openfootmanager-web/data`：
 
 ```bash
-sudo mkdir -p /opt/openfootmanager/data
-sudo chown -R 10001:10001 /opt/openfootmanager/data
-sudo chmod 750 /opt/openfootmanager/data
+sudo mkdir -p /opt/openfootmanager-web/data
+sudo chown -R 10001:10001 /opt/openfootmanager-web/data
+sudo chmod 750 /opt/openfootmanager-web/data
 ```
 
 要求：
@@ -77,7 +77,7 @@ data/
 
 ```text
 OFM_IMAGE=openfootmanager-web:0.3.0
-OFM_DATA_PATH=/opt/openfootmanager/data
+OFM_DATA_PATH=/opt/openfootmanager-web/data
 OFM_HTTP_PORT=8080
 ```
 
@@ -164,7 +164,7 @@ OFM_DEPLOY_HOST=服务器地址 pnpm run docker:deploy -- --dry-run
 OFM_DEPLOY_HOST=服务器地址 pnpm run docker:deploy
 ```
 
-脚本会依次完成本地镜像构建、部署包上传、服务器架构检查、SHA-256 校验、镜像导入、首次环境文件创建、数据目录准备、容器重建和就绪检查。服务器已有的 `.env` 不会被覆盖，`/opt/openfootmanager/data` 不会被删除。
+脚本会依次完成本地镜像构建、部署包上传、服务器架构检查、SHA-256 校验、镜像导入、首次环境文件创建、数据目录准备、容器重建和就绪检查。服务器已有的 `.env` 不会被覆盖，`/opt/openfootmanager-web/data` 不会被删除。
 
 非默认 SSH 用户或端口可以这样指定：
 
@@ -181,7 +181,7 @@ pnpm run docker:deploy
 
 ```bash
 docker compose ps
-docker compose logs --tail=200 openfootmanager
+docker compose logs --tail=200 openfootmanager-web
 curl --fail http://127.0.0.1:8080/health/ready
 ```
 
@@ -218,7 +218,7 @@ http://127.0.0.1:8080
 查看日志：
 
 ```bash
-docker compose logs -f --tail=200 openfootmanager
+docker compose logs -f --tail=200 openfootmanager-web
 ```
 
 建议监控：
@@ -234,21 +234,21 @@ docker compose logs -f --tail=200 openfootmanager
 
 ## 8. 一致性备份
 
-最稳妥的首版方案是短暂停机后备份整个数据目录。以下示例假设项目位于 `/opt/openfootmanager/app`，数据位于 `/opt/openfootmanager/data`。
+最稳妥的首版方案是短暂停机后备份整个数据目录。以下示例假设项目位于 `/opt/openfootmanager-web/app`，数据位于 `/opt/openfootmanager-web/data`。
 
 ```bash
-cd /opt/openfootmanager/app
-docker compose stop openfootmanager
+cd /opt/openfootmanager-web/app
+docker compose stop openfootmanager-web
 
 sudo mkdir -p /var/backups/openfootmanager
 sudo tar --numeric-owner -czf \
   /var/backups/openfootmanager/data-2026-08-07T220000Z.tar.gz \
-  -C /opt/openfootmanager data
+  -C /opt/openfootmanager-web data
 sudo sha256sum \
   /var/backups/openfootmanager/data-2026-08-07T220000Z.tar.gz \
   > /var/backups/openfootmanager/data-2026-08-07T220000Z.tar.gz.sha256
 
-docker compose start openfootmanager
+docker compose start openfootmanager-web
 curl --fail http://127.0.0.1:8080/health/ready
 ```
 
@@ -267,21 +267,21 @@ curl --fail http://127.0.0.1:8080/health/ready
 恢复会替换当前运行数据，必须先确认目标备份和路径。保留现有目录，不要立即删除，以便恢复失败时撤回。
 
 ```bash
-cd /opt/openfootmanager/app
-docker compose stop openfootmanager
+cd /opt/openfootmanager-web/app
+docker compose stop openfootmanager-web
 
 sudo sha256sum -c \
   /var/backups/openfootmanager/data-2026-08-07T220000Z.tar.gz.sha256
 
-sudo mv /opt/openfootmanager/data \
-  /opt/openfootmanager/data-before-restore-2026-08-07T223000Z
+sudo mv /opt/openfootmanager-web/data \
+  /opt/openfootmanager-web/data-before-restore-2026-08-07T223000Z
 sudo tar -xzf \
   /var/backups/openfootmanager/data-2026-08-07T220000Z.tar.gz \
-  -C /opt/openfootmanager
-sudo chown -R 10001:10001 /opt/openfootmanager/data
-sudo chmod 750 /opt/openfootmanager/data
+  -C /opt/openfootmanager-web
+sudo chown -R 10001:10001 /opt/openfootmanager-web/data
+sudo chmod 750 /opt/openfootmanager-web/data
 
-docker compose start openfootmanager
+docker compose start openfootmanager-web
 curl --fail http://127.0.0.1:8080/health/ready
 ```
 

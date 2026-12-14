@@ -1,5 +1,7 @@
 # CONTRIBUTING
 
+This repository is an independent, web-only fork of OpenFoot Manager. The upstream project is a Tauri desktop application; this fork ships the game as a single self-hosted web container. See NOTICE.md for attribution.
+
 Thank you for taking the time to read this and for showing your interest in supporting the project.
 
 There are several ways to contribute, whether you are a programmer or just a fan of this type of game. Any meaningful help is appreciated. This game was born from dissatisfaction with market alternatives and was built by a football fan for football fans.
@@ -20,19 +22,19 @@ If you do not code, you can still help in many ways:
 
 If you really want to help us directly, thank you very much! We have a few jobs that you might be interested in:
 
-- **Report a problem**  
+- **Report a problem**
   You can report bugs or issues you encounter in the game. Open an Issue and follow the steps to report the problem. Please read carefully the bug reporting issue template before submitting a new bug report. Provide as much information as you can to help us track the bug and solve it as fast as we possibly can. If you want to discuss a problem before filing it, you can also join the Discord server: https://discord.gg/2CXaesaukT
 
-- **Propose enhancements**  
+- **Propose enhancements**
   You can also propose new enhancements or improvements to the game. We're considering new ideas every day, and you can propose yours by opening an Issue and following the steps to propose enhancements. Just make sure to check the Issues page for similar ideas before opening up a new Issue. We don't want to flood the page with duplicated issues. Discord is also a good place for early discussion: https://discord.gg/2CXaesaukT
 
-- **Documentation**  
+- **Documentation**
   Do you think we can improve our documentation somehow? You can propose changes to the text, or write useful tutorials or examples on how to do certain things in the game.
 
-- **Translation**  
+- **Translation**
   Localization contributions are welcome. You can help improve existing translations and add new locales for both the game UI and documentation.
 
-- **Create new content**  
+- **Create new content**
   You can propose and contribute content for the game, such as images, logos, and database improvements. Please open an Issue first so we can align scope and format.
 
 ### How work gets scheduled
@@ -74,13 +76,13 @@ This project uses **Rust** for the backend and **Node.js/npm** for the frontend.
 After cloning the repository, install the frontend dependencies:
 
 ```bash
-npm install
+pnpm install --frozen-lockfile
 ```
 
-To run the debug version of the project (starts both the Vite server and the Tauri app):
+To run the Vite development server (start the Rust API separately, or use Docker):
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 ### Understanding the code
@@ -122,7 +124,7 @@ Write unit tests in the same file as your code using the `#[cfg(test)]` module, 
 Run all relevant tests before opening a Pull Request:
 
 ```bash
-npm test
+pnpm test
 ```
 
 ```bash
@@ -131,8 +133,6 @@ cargo test --workspace
 ```
 
 If your change affects both layers, run both test suites.
-
-One trap worth knowing: Tauri command tests live in the `openfootmanager_lib` **lib** target. Use `cargo test --lib` to run them — `cargo test --bin` matches zero tests and exits successfully, which looks like a pass but checks nothing.
 
 ### Versioning and release streams
 
@@ -183,12 +183,10 @@ the following must hold:
   release must keep loading for the life of that stable line.
 - **Translations are complete** — `src/i18n/localeCoverage.test.ts` green across all 11 locales, and
   no untranslated player-facing strings introduced since the last cut (see [Translations](#translations)).
-- **The suite is green** — `npm test`, `cargo test --workspace`, and both clippy gates
-  (`cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings`, and
-  the same with `--features mcp`).
+- **The suite is green** — pnpm test, cargo test --workspace, and cargo clippy with -D warnings.
 
 The full-season playthrough is currently a manual check. An automated scenario suite driving the game
-through the MCP server is planned for 0.4.0, and joins this list when it lands.
+through the browser is planned for 0.4.0, and joins this list when it lands.
 
 Nightlies carry none of these promises, which is the entire point of having two streams: `develop` can
 move fast because `release` is the thing that has to be trustworthy.
@@ -214,7 +212,7 @@ Two tests enforce this, and it is worth knowing precisely what each one catches,
 - `src/i18n/localeCoverage.test.ts` — every locale file has every key `en.json` has, and no locale simply copies the English text. Add a key to `en.json` and stop, and CI fails here.
 - `src/i18n/frontendKeyCoverage.test.ts` — every literal `t("…")` key used in `src/` exists in `en.json`, so a typo'd key fails too.
 
-Neither catches English text hardcoded straight into a component, because it never becomes a key at all. `npm run audit:i18n` scans for those, but it is a heuristic reporter and **always exits 0** — read its output, don't rely on its exit code.
+Neither catches English text hardcoded straight into a component, because it never becomes a key at all. `pnpm run audit:i18n` scans for those, but it is a heuristic reporter and **always exits 0** — read its output, don't rely on its exit code.
 
 The locale list lives in `SUPPORTED_LANGUAGES` in `src/i18n/index.ts`, and the files are in `src/i18n/locales/`. On the Rust side, never emit English prose for the player: emit a translation key (like `be.error.noTeamAssigned`) and add that key to every locale file.
 
@@ -235,8 +233,6 @@ AI coding agents are welcome here, and the repository is set up so they start wi
 | `/add-ui-string` | Adding or changing any text a player can see |
 | `/new-ui-surface` | Building a new component, panel, tab, or screen |
 | `/add-domain-field` | Adding a field that must survive save/load |
-| `/add-tauri-command` | Exposing new backend behaviour to the frontend |
-| `/add-mcp-tool` | Adding a tool for AI agents that play the game |
 | `/preflight` | Before opening a PR — the full local check sequence |
 
 | Review agent | What it checks |
@@ -247,6 +243,6 @@ AI coding agents are welcome here, and the repository is set up so they start wi
 
 **The bar is the same.** An AI-assisted PR is held to exactly the standards above: tests that would have failed before the change, all 11 locales, clean `cargo clippy`, and a description that explains *why*. "The agent wrote it" is not a review comment we can act on.
 
-**A note on `.claude/settings.json`.** The shared settings pre-approve only read-only `git` inspection commands. Build and test commands are deliberately left prompting, even though approving them would be more convenient: `npm test`, `cargo test`, and `cargo clippy` all execute code from the working tree — test files, `vite.config.ts`, `build.rs`, proc macros. On a fork-and-pull project you will sometimes check out someone else's branch to review it, and a checked-in allowlist would run their code without asking you first. If you want those commands approved on your own machine, put them in `.claude/settings.local.json`, which is gitignored.
+**A note on `.claude/settings.json`.** The shared settings pre-approve only read-only `git` inspection commands. Build and test commands are deliberately left prompting, even though approving them would be more convenient: `pnpm test`, `cargo test`, and `cargo clippy` all execute code from the working tree — test files, `vite.config.ts`, `build.rs`, proc macros. On a fork-and-pull project you will sometimes check out someone else's branch to review it, and a checked-in allowlist would run their code without asking you first. If you want those commands approved on your own machine, put them in `.claude/settings.local.json`, which is gitignored.
 
 **Please disclose it.** The pull request template has a checkbox. This is a GPLv3 project, and knowing how a contribution was produced matters for licensing and for review. Read your own diff before you open the PR — you are the author, and you are vouching for it.

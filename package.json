@@ -1,5 +1,5 @@
 {
-  "name": "openfootmanager",
+  "name": "openfootmanager-web",
   "private": true,
   "version": "0.3.0",
   "type": "module",
@@ -46,5 +46,16 @@
     "typescript": "~6.0.2",
     "vite": "^8.0.16",
     "vitest": "^4.1.2"
+  },
+  "description": "OpenFoot Manager Web - an independent, web-only fork of OpenFoot Manager",
+  "license": "GPL-3.0-only",
+  "author": "Jambo2018",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jambo2018/openfootmanager-web.git"
+  },
+  "homepage": "https://github.com/Jambo2018/openfootmanager-web",
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -17,7 +17,7 @@ translations later."
   `src/i18n/INTENTIONAL_SAME.json`, keyed by locale or under `global`. This is an escape hatch for
   words that genuinely don't translate — not a way to skip work.
 
-Enforced by two tests, both run by `npm test`:
+Enforced by two tests, both run by `pnpm test`:
 
 - `src/i18n/localeCoverage.test.ts` — every locale has every `en.json` key, and no locale silently
   copies the English text.

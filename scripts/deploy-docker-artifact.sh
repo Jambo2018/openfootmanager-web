@@ -19,8 +19,8 @@ fi
 deploy_host="${OFM_DEPLOY_HOST:-}"
 deploy_user="${OFM_DEPLOY_USER:-root}"
 deploy_port="${OFM_DEPLOY_PORT:-22}"
-deploy_dir="/opt/openfootmanager/app"
-data_dir="/opt/openfootmanager/data"
+deploy_dir="/opt/openfootmanager-web/app"
+data_dir="/opt/openfootmanager-web/data"
 platform="${OFM_DOCKER_PLATFORM:-linux/amd64}"
 output_dir="${OFM_DOCKER_OUTPUT_DIR:-$project_dir/docker-artifacts}"
 skip_build="${OFM_SKIP_BUILD:-0}"
@@ -162,7 +162,7 @@ docker compose ps
 if command -v curl >/dev/null 2>&1; then
   curl --fail --silent --show-error http://127.0.0.1:8080/health/ready
 else
-  docker compose exec -T openfootmanager \
+  docker compose exec -T openfootmanager-web \
     curl --fail --silent --show-error http://127.0.0.1:8080/health/ready
 fi
 printf '\nDeployment completed successfully.\n'

@@ -1,18 +1,23 @@
-# CLAUDE.md — OpenFoot Manager
+# CLAUDE.md — OpenFoot Manager Web
 
 Guidance for Claude Code and other AI coding agents working in this repository.
 
+This is an **independent, web-only fork** of OpenFoot Manager. The upstream project is a Tauri
+desktop application; this fork removes the desktop shell and ships the same Rust game core and
+React UI as a single self-hosted web container. See NOTICE.md for attribution.
+
 This file is an **index and a rulebook**, not a second architecture document. Anything already
-explained in `docs/` is linked from here, never restated, so the two cannot drift apart.
+explained in docs/ is linked from here, never restated, so the two cannot drift apart.
 
 ---
 
 ## What this project is
 
-A desktop football management simulation: **Tauri v2** shell, **Rust** backend (4 library crates
-plus a CLI), **React 19 + TypeScript + Tailwind v4** frontend. GPLv3.
+A browser football management simulation: **Rust/Axum** backend (8 workspace crates), **React 19
++ TypeScript + Tailwind v4** frontend, **SQLite** persistence, one Docker image. GPLv3.
 
-Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before your first non-trivial change.
+Read [docs/WEB_ARCHITECTURE.md](docs/WEB_ARCHITECTURE.md) before your first non-trivial change.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the pre-fork Tauri document and is historical.
 
 ---
 
@@ -20,130 +25,114 @@ Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before your first non-trivia
 
 ### Frontend
 
-```bash
+~~~bash
 pnpm install --frozen-lockfile # once
-pnpm test                   # vitest run — the full frontend suite (~150 test files)
-pnpm exec vitest run <path> # a single file or directory, e.g. pnpm exec vitest run src/i18n
-pnpm run build              # tsc && vite build — type errors fail here
-pnpm run tauri dev          # run the real app (Vite + Tauri together)
-pnpm run audit:i18n         # advisory hardcoded-string report (see caveat below)
-```
+pnpm test                      # vitest run
+pnpm exec vitest run <path>    # a single file or directory
+pnpm run build                 # tsc && vite build
+pnpm run dev                   # Vite dev server (API must be running separately)
+pnpm run audit:i18n            # advisory hardcoded-string report
+~~~
 
 ### Backend
 
-```bash
-cargo test --manifest-path src-tauri/Cargo.toml --workspace     # everything
+~~~bash
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
 cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets
-cargo fmt --manifest-path src-tauri/Cargo.toml --all            # format before committing
-```
+cargo fmt --manifest-path src-tauri/Cargo.toml --all
+~~~
 
-Run backend commands from `src-tauri/` if you prefer; the `--manifest-path` form works from the
+Run backend commands from src-tauri/ if you prefer; the --manifest-path form works from the
 repository root.
 
-### Two gotchas worth memorising
+### Full app
 
-- **Tauri command tests live in the `openfootmanager_lib` lib target.** Use
-  `cargo test --manifest-path src-tauri/Cargo.toml --lib` (or plain `cargo test --lib` from
-  inside `src-tauri/` — there is no manifest at the repository root).
-  `cargo test --bin` matches **zero** tests — the `[lib] name` is deliberately suffixed
-  (`src-tauri/Cargo.toml`), so the binary target contains almost nothing.
-- **`pnpm run audit:i18n` never fails.** It is a heuristic reporter that prints candidates and
-  exits 0 (`scripts/audit-i18n.mjs`). Read its output; do not treat a clean run as a pass. The
-  real i18n gate is `pnpm exec vitest run src/i18n`.
+~~~bash
+docker compose up -d --build
+curl --fail http://127.0.0.1:8080/health/ready
+~~~
+
+### Gotchas
+
+- **pnpm run audit:i18n never fails.** It is a heuristic reporter that prints candidates and
+  exits 0. Read its output; do not treat a clean run as a pass. The real i18n gate is
+  pnpm exec vitest run src/i18n.
+- **The frontend suite is being migrated.** Some component tests still mock the old Tauri IPC
+  layer through src/test-setup.ts. New tests must mock HTTP through the service layer, not
+  invoke().
+- **ofm_web/src/lib.rs is large.** Before adding routes, consider splitting the router into
+  modules instead of growing the 4,500-line file.
 
 ---
 
 ## Non-negotiables
 
-Six rules. Each one has something that enforces it — if you break one, something goes red.
+1. **TDD.** Write the failing test first, then the code. Rust unit tests go in a #[cfg(test)]
+   module in the same file; frontend tests are co-located as *.test.ts(x).
 
-1. **TDD.** Write the failing test first, then the code. Rust unit tests go in a `#[cfg(test)]`
-   module in the same file; frontend tests are co-located as `*.test.ts(x)`. A PR that adds
-   behaviour without a test that would have caught its absence is incomplete.
+2. **Every user-facing string is translated into all 11 locales.** Not just en.json.
+   Use .claude/skills/add-ui-string/SKILL.md.
+   Enforced by src/i18n/localeCoverage.test.ts and src/i18n/frontendKeyCoverage.test.ts.
 
-2. **Every user-facing string is translated into all 11 locales.** Not just `en.json`.
-   → use [`/add-ui-string`](.claude/skills/add-ui-string/SKILL.md).
-   → enforced by `src/i18n/localeCoverage.test.ts` and `src/i18n/frontendKeyCoverage.test.ts`.
+3. **engine never imports domain.** The match engine defines its own mirror types on purpose;
+   ofm_core/turn/ is the only bridge. This is the project's central architectural decision.
 
-3. **`engine` never imports `domain`.** The match engine defines its own mirror types on purpose
-   so it can be tested and evolved independently; `ofm_core/turn/` is the only bridge. This is
-   the project's central architectural decision — see `docs/ARCHITECTURE.md` §"Engine Isolation".
-   → checked by the `ofm-architecture-reviewer` agent.
+4. **Every new serialized field gets #[serde(default)].** Old save files must keep loading. For
+   fields that also hit SQLite, serde(default) alone is not enough; see src-tauri/CLAUDE.md.
 
-4. **Every new serialized field gets `#[serde(default)]`.** Old save files must keep loading.
-   For fields that also hit SQLite, `serde(default)` alone is not enough — see
-   [`src-tauri/CLAUDE.md`](src-tauri/CLAUDE.md).
+5. **No any in TypeScript. Tailwind utilities, not raw CSS.** Design tokens live in src/App.css
+   under @theme; use token classes, never hex literals.
 
-5. **No `any` in TypeScript. Tailwind utilities, not raw CSS.** Design tokens live in
-   `src/App.css` under `@theme`; use the token classes, never hex literals.
-
-6. **Conventional commits, branched from and merged into `develop`.** Match the existing history:
-   `fix(ui):`, `feat(world-cup):`, `test(training):`, `refactor(review):`, `chore(...)`. Never
-   commit directly to `develop`.
+6. **Conventional commits on a branch off develop.** Examples: fix(ui):, feat(world-cup):,
+   test(training):, refactor(review):, chore(...). Never commit directly to develop.
 
 ---
 
 ## Skills
 
-Repeatable procedures. Invoke with the slash command, or let Claude pick one up automatically.
-
 | Skill | Use it when |
-|-------|-------------|
-| `/add-ui-string` | Adding or changing **any** text a player can see, frontend or backend |
-| `/new-ui-surface` | Building a new component, panel, tab, or screen |
-| `/add-domain-field` | Adding a field to a `domain` type that must survive save/load |
-| `/add-tauri-command` | Exposing new backend behaviour to the frontend over IPC |
-| `/add-mcp-tool` | Adding a tool to the MCP server used by AI agents playing the game |
-| `/preflight` | Before opening a PR — the full local verification gauntlet |
+|---|---|
+| /add-ui-string | Adding or changing any text a player can see, frontend or backend |
+| /new-ui-surface | Building a new component, panel, tab, or screen |
+| /add-domain-field | Adding a field to a domain type that must survive save/load |
+| /preflight | Before opening a PR: the full local verification gauntlet |
 
 ## Agents
 
-Read-only reviewers. Point them at your diff before you open a PR.
-
 | Agent | What it looks for |
-|-------|-------------------|
-| `ofm-architecture-reviewer` | Crate-boundary violations, layering inversions, SOLID and encapsulation smells, files that should be decomposed |
-| `i18n-auditor` | Untranslated user-facing strings, missing locale keys, `INTENTIONAL_SAME.json` misuse |
-| `ui-accessibility-reviewer` | Hardcoded colours, missing `dark:` pairs, missing focus rings, unlabelled controls, keyboard traps |
+|---|---|
+| ofm-architecture-reviewer | Crate-boundary violations, layering inversions, SOLID and encapsulation smells |
+| i18n-auditor | Untranslated user-facing strings, missing locale keys, INTENTIONAL_SAME.json misuse |
+| ui-accessibility-reviewer | Hardcoded colours, missing dark: pairs, missing focus rings, unlabelled controls |
 
 ---
 
 ## Where to read more
 
 | Document | Covers |
-|----------|--------|
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Fork & pull workflow, licensing, code conventions, AI-assisted contributions |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Crate graph, state management, the full Tauri command table, data flow, key decisions |
-| [`docs/GAME_SYSTEMS.md`](docs/GAME_SYSTEMS.md) | Training, staff, traits, schedule generation, inbox, news, finances, transfers |
-| [`docs/MATCH_SIMULATION.md`](docs/MATCH_SIMULATION.md) | The engine: zone model, action resolution, attributes, live match phases, AI |
-| [`docs/SAVE_SYSTEM_DESIGN.md`](docs/SAVE_SYSTEM_DESIGN.md) | Save format and persistence design |
-| [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md) | The MCP server: 89 tools, competition mode, transport, adding a tool |
-| [`docs/modding/`](docs/modding/) | `.ofm` packages, the CLI, the Package Editor, the entity schema reference |
-| [`docs/DEFINITIONS.md`](docs/DEFINITIONS.md) | World-generator definition file formats |
-
-Scoped guidance loads automatically when you work in these trees:
-
-- [`src/CLAUDE.md`](src/CLAUDE.md) — frontend: i18n, design tokens, accessibility, stores, invariants
-- [`src-tauri/CLAUDE.md`](src-tauri/CLAUDE.md) — backend: crate boundaries, persistence, locking, tests
+|---|---|
+| CONTRIBUTING.md | Fork & pull workflow, licensing, code conventions, AI-assisted contributions |
+| docs/WEB_ARCHITECTURE.md | Current web-only architecture, API surface, deployment |
+| docs/GAME_SYSTEMS.md | Training, staff, traits, schedule generation, inbox, news, finances, transfers |
+| docs/MATCH_SIMULATION.md | The engine: zone model, action resolution, attributes, live match phases, AI |
+| docs/SAVE_SYSTEM_DESIGN.md | Save format and persistence design |
+| docs/WEB_DOCKER_DEPLOYMENT.md | Build, deploy, backup and rollback |
+| docs/modding/ | .ofm packages, CLI, Package Editor, schema reference |
+| docs/ARCHITECTURE.md | Historical pre-fork Tauri architecture (outdated) |
+| docs/MCP_SERVER.md | Historical MCP server notes (not part of this fork) |
 
 ---
 
 ## House style
 
-Beyond the six rules, this codebase has a consistent voice. Match it.
-
 - **Readability over cleverness.** Name things for what they mean in football terms, not in
-  abstract type terms. `deployed_position` beats `pos2`.
-- **Encapsulation.** Keep helpers private until a second caller genuinely needs them. A `pub fn`
-  is a promise.
-- **Small, honest units.** Large Rust files get split into a `mod.rs` shell plus submodules —
-  `ofm_core/generator/`, `ofm_core/slices/`, and `ofm_core/turn/` are the worked examples. Don't
-  add to a file that is already past ~1500 lines without asking whether it should be split first.
-- **Comments explain *why*.** The `time = "=0.3.51"` pin in `src-tauri/Cargo.toml` is the model:
-  it says what broke, and what would let us remove the pin.
-- **Don't reinvent what exists.** Search `src/components/ui/index.ts`, `src/lib/`, and
-  `src/utils/` before writing a helper. The same goes for `ofm_core` — most game logic already
-  has a home.
+  abstract type terms.
+- **Encapsulation.** Keep helpers private until a second caller genuinely needs them.
+- **Small, honest units.** Large Rust files get split into a mod.rs shell plus submodules.
+  Before adding to a file already past ~1500 lines, ask whether it should be split first.
+- **Comments explain why.** The time pin in src-tauri/Cargo.toml is the model.
+- **Don't reinvent what exists.** Search src/components/ui/index.ts, src/lib/, src/utils/ and
+  ofm_core before writing a helper.
 
 <!-- @spec-skill:section begin id="tech-constraints" version="1.1.0" -->
 ## 技术栈约束

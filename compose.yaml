@@ -1,5 +1,5 @@
 services:
-  openfootmanager:
+  openfootmanager-web:
     image: ${OFM_IMAGE:-openfootmanager-web:0.3.0}
     build:
       context: .

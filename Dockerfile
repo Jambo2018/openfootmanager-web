@@ -45,6 +45,11 @@ RUN if [ "$TARGETARCH" = "amd64" ] && [ "$(dpkg --print-architecture)" != "amd64
     fi
 
 FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS runtime
+
+LABEL org.opencontainers.image.title="OpenFoot Manager Web"
+LABEL org.opencontainers.image.description="Independent web-only fork of OpenFoot Manager"
+LABEL org.opencontainers.image.source="https://github.com/Jambo2018/openfootmanager-web"
+LABEL org.opencontainers.image.licenses="GPL-3.0-only"
 RUN sed -i \
         -e 's|deb.debian.org|mirrors.aliyun.com|g' \
         -e 's|security.debian.org|mirrors.aliyun.com|g' \
@@ -58,6 +63,7 @@ RUN sed -i \
 WORKDIR /app
 COPY --from=rust-builder /build/ofm-web /usr/local/bin/ofm-web
 COPY --from=frontend-builder /build/dist /app/public
+COPY LICENSE.md NOTICE.md /app/
 
 ENV OFM_HOST=0.0.0.0 \
     OFM_PORT=8080 \

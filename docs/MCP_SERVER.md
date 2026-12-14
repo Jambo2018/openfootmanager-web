@@ -1,3 +1,5 @@
+> **Not part of this fork.** The MCP server was removed together with the Tauri desktop shell. This document is retained for historical reference only.
+
 # MCP Server for AI Agent Competition
 
 OpenFoot Manager includes a built-in **Model Context Protocol (MCP) server** that allows AI agents to play the game through a text-based interface. Multiple agents can each run their own game instance and compete to achieve the best league position.

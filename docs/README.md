@@ -1,6 +1,6 @@
 # OpenFoot Manager — Documentation Index
 
-This directory contains the technical documentation for OpenFoot Manager, a Rust and React football management simulation that can run as a same-origin Web application in one Docker container while retaining its desktop compatibility entry point.
+This directory contains the technical documentation for OpenFoot Manager Web, an independent web-only fork of OpenFoot Manager. The fork ships a Rust/Axum API and React SPA in one Docker container; the Tauri desktop shell is not part of this build.
 
 ---
 
@@ -22,9 +22,13 @@ Historical record of the shipped 0.1.x, 0.2.x and 0.3.0 releases, preserved verb
 
 Player-facing gameplay guide. Walks through creating a new game (manager profile, world selection, team choice), navigating the Dashboard and its tabs, advancing time and match day options, setting up tactics (formations, play styles), the training system (focus, intensity, schedules), managing staff, the full match day experience (pre-match setup, live simulation controls, half-time, post-match, press conference), reading the league standings and news, and 10 practical tips for new managers.
 
+### [WEB_ARCHITECTURE.md](WEB_ARCHITECTURE.md)
+
+Current web-only architecture: runtime topology, 8-crate graph, frontend routes, 117 HTTP routes, /data persistence, Docker security posture, and known limitations. Start here for the current system.
+
 ### [ARCHITECTURE.md](ARCHITECTURE.md)
 
-Project structure and architectural overview. Covers the technology stack, crate dependency graph (`domain` → `engine` → `ofm_core` → Tauri), state management on both backend (Mutex-based) and frontend (Zustand stores), the full Tauri command interface (IPC), data flow diagrams for new-game and daily-turn processing, frontend routing and component architecture (Dashboard tabs, match day stages), and key architectural decisions such as engine isolation, backward-compatible serialization, and the `PlayerSnap` borrow-checker pattern.
+**Historical.** Pre-fork Tauri desktop architecture. See WEB_ARCHITECTURE.md for the current system. Covers the technology stack, crate dependency graph (`domain` → `engine` → `ofm_core` → Tauri), state management on both backend (Mutex-based) and frontend (Zustand stores), the full Tauri command interface (IPC), data flow diagrams for new-game and daily-turn processing, frontend routing and component architecture (Dashboard tabs, match day stages), and key architectural decisions such as engine isolation, backward-compatible serialization, and the `PlayerSnap` borrow-checker pattern.
 
 ### [FASTIFY_WEB_MIGRATION_ASSESSMENT.md](FASTIFY_WEB_MIGRATION_ASSESSMENT.md)
 
@@ -64,7 +68,7 @@ Schema documentation for external definition files used by the world generator. 
 
 ### [MCP_SERVER.md](MCP_SERVER.md)
 
-Model Context Protocol server implementation for AI integration.
+**Historical.** The MCP server was removed with the Tauri desktop shell and is not part of this fork.
 
 ---
 

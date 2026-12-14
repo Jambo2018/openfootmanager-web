@@ -1,3 +1,5 @@
+> **Historical baseline.** The 123-command matrix refers to the pre-fork desktop command layer, which no longer exists in this web-only fork. Use [WEB_ARCHITECTURE.md](WEB_ARCHITECTURE.md) for the current API surface.
+
 # Rust Web 命令迁移矩阵
 
 **基线日期：** 2026-08-07

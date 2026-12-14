@@ -1,3 +1,7 @@
+> **Fork note.** This repository is an independent, web-only fork of OpenFoot Manager.
+> It intentionally diverges from the upstream VISION's position that there are no plans for a
+> web/browser version. The upstream text is retained for context and attribution.
+
 # The Openfoot Manager Vision
 
 I’ve been quietly dreaming about and building this game for over a decade. What started as my 14-year-old self's mockup called "Soccer City" during the 2010 World Cup has somehow grown into a living, breathing project.

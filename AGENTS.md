@@ -19,7 +19,7 @@
 - 开始执行用户请求的编码任务，且后续所有代码生成必须严格遵循已读取的规范。
 <!-- @spec-skill:section end id="preflight" -->
 
-Conventions for AI coding agents contributing to OpenFoot Manager. Tool-agnostic — Claude Code,
+Conventions for AI coding agents contributing to OpenFoot Manager Web. Tool-agnostic — Claude Code,
 Cursor, Copilot, Codex, Aider, or anything else.
 
 Claude Code users get more: see [`CLAUDE.md`](CLAUDE.md) for the full command reference plus the
@@ -36,9 +36,6 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets
 cargo fmt --manifest-path src-tauri/Cargo.toml --all
 ```
 
-Tauri command tests live in the `openfootmanager_lib` lib target — use
-`cargo test --manifest-path src-tauri/Cargo.toml --lib`. `cargo test --bin` matches zero tests.
-
 ## The six rules
 
 1. **TDD.** Failing test first. Rust tests in a `#[cfg(test)]` module in the same file; frontend
@@ -47,7 +44,7 @@ Tauri command tests live in the `openfootmanager_lib` lib target — use
    it, ru, zh-CN, cs, tr` (`src/i18n/locales/`). English-only changes fail
    `src/i18n/localeCoverage.test.ts`. Rust emits translation *keys*, never English prose.
 3. **`engine` never imports `domain`.** The match engine keeps its own mirror types on purpose;
-   `ofm_core/turn/` is the only bridge. See `docs/ARCHITECTURE.md` §"Engine Isolation".
+   `ofm_core/turn/` is the only bridge. See `docs/WEB_ARCHITECTURE.md`.
 4. **`#[serde(default)]` on every new serialized field.** Old saves must keep loading. Fields
    that reach SQLite need repository and migration edits too — see `src-tauri/CLAUDE.md`.
 5. **No `any` in TypeScript; Tailwind utilities, not raw CSS.** Design tokens are defined in
