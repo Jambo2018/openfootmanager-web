@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "OpenFoot Manager Web",
-    "publisher": "Sturdy Robot"
+    "publisher": "Resmî olmayan web sürümünün bakımını Jambo2018 bağımsız olarak yürütür."
   },
   "menu": {
     "newGame": "Yeni Oyun",
@@ -21,7 +21,12 @@
     "loadGameFailed": "Kayıt yüklenemedi: {{error}}",
     "invalidWorldDb": "Geçersiz dünya veritabanı dosyası: {{error}}",
     "failedStartGame": "Oyun başlatılamadı: {{error}}",
-    "openDiscord": "Discord topluluğunu aç",
+    "reportWeb": "Web geri bildirimi",
+    "website": "Web sürümünün sitesi",
+    "upstream": "Özgün masaüstü projesi",
+    "license": "GPLv3 lisansı",
+    "credits": "Özgün oyun için Pedrenrique G. Guimarães ve OpenFoot Manager projesine katkıda bulunanlara teşekkürler.",
+    "support": "Tarayıcı, Docker ve kayıt sorunlarını web ekibine bildirin. Özel bilgileri ve giriş bilgilerini paylaşmayın.",
     "openGithub": "GitHub deposunu aç",
     "mainMenu": "Ana Menü",
     "worldEditor": "Dünya Editörü"

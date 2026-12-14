@@ -1,14 +1,26 @@
-name: "🐛 Rapport de Bug (Français)"
+name: "Web · 🐛 Rapport de Bug (Français)"
 description: "Signaler un bug ou un crash en français"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Rapport de Bug
-        Merci de signaler un bug !
-        Merci de remplir un maximum de détails.
-        Vous pouvez écrire en français dans ce template.
+        **Assistance pour la version web** — L’équipe web traite ces signalements. Ne partagez ni identifiants, ni données personnelles, ni journaux complets, ni sauvegardes.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navigateur et version"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Mode de déploiement et version du jeu"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: textarea
     id: what-happened
@@ -40,7 +52,7 @@ body:
         4. Cliquer sur "Aller sur le terrain"
         5. Le jeu crash
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: frequency
@@ -77,27 +89,5 @@ body:
       label: "Résolution d'écran"
       description: "ex. 1920x1080"
       placeholder: "1920x1080"
-    validations:
-      required: false
-
-  - type: checkboxes
-    id: logs
-    attributes:
-      label: "Fichiers de log"
-      description: |
-        Merci de joindre vos fichiers de log ! Ils nous aident à corriger les bugs beaucoup plus vite.
-        **Windows:** `C:\Users\<Vous>\AppData\Roaming\com.sturdyrobot.openfootmanager\logs\`
-        **macOS:** `~/Library/Application Support/com.sturdyrobot.openfootmanager/logs/`
-        **Linux:** `~/.local/share/com.sturdyrobot.openfootmanager/logs/`
-      options:
-        - label: "J'ai joint mes fichiers de log (glissez ci-dessous le dossier logs compressé en zip)"
-          required: false
-
-  - type: textarea
-    id: logs-and-screenshots
-    attributes:
-      label: "Fichiers de log et captures d'écran"
-      description: "Glissez ici votre dossier logs compressé et toute capture utile."
-      placeholder: "Glissez les fichiers ici..."
     validations:
       required: false

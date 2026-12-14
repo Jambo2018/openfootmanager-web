@@ -1,13 +1,26 @@
-name: "🎮 Rapport de Session (Français)"
+name: "Web · 🎮 Rapport de Session (Français)"
 description: "Partager un résumé de votre session de jeu en français"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Rapport de Session
-        Les rapports de session sont très précieux — ils nous aident à comprendre l'expérience complète du joueur.
-        Vous pouvez écrire en français dans ce template.
+        **Assistance pour la version web** — L’équipe web traite ces signalements. Ne partagez ni identifiants, ni données personnelles, ni journaux complets, ni sauvegardes.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navigateur et version"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Mode de déploiement et version du jeu"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -74,14 +87,5 @@ body:
       label: "Pourquoi ?"
       description: "Dites-nous pourquoi vous rejoueriez ou non."
       placeholder: "Parce que..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Autre chose ?"
-      description: "Toute autre remarque, capture d'écran ou fichier de log."
-      placeholder: "Glissez les fichiers ici ou écrivez autre chose..."
     validations:
       required: false

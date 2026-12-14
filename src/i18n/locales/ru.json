@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "OpenFoot Manager Web",
-    "publisher": "Sturdy Robot"
+    "publisher": "Неофициальную веб-версию независимо поддерживает Jambo2018."
   },
   "menu": {
     "newGame": "Новая игра",
@@ -21,7 +21,12 @@
     "loadGameFailed": "Не удалось загрузить сохранение: {{error}}",
     "invalidWorldDb": "Недопустимый файл базы мира: {{error}}",
     "failedStartGame": "Не удалось начать игру: {{error}}",
-    "openDiscord": "Открыть сообщество в Discord",
+    "reportWeb": "Отзыв о веб-версии",
+    "website": "Сайт веб-версии",
+    "upstream": "Исходная настольная версия",
+    "license": "Лицензия GPLv3",
+    "credits": "Спасибо Pedrenrique G. Guimarães и всем участникам проекта OpenFoot Manager за оригинальную игру.",
+    "support": "О проблемах с браузером, Docker и сохранениями сообщайте команде веб-версии. Не указывайте личные данные и пароли.",
     "openGithub": "Открыть репозиторий на GitHub",
     "mainMenu": "Главное меню",
     "worldEditor": "Редактор мира"

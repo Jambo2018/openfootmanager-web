@@ -1,13 +1,12 @@
-name: "\U0001F4AC Feedback / Suggestion (English)"
+name: "Web · \U0001F4AC Feedback / Suggestion (English)"
 description: "Share feedback or suggest improvements in English"
-labels: ["feedback"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Feedback / Suggestion
-        We'd love to hear your thoughts!
-        Please write in English in this template.
+        **Web edition support** — The Web team handles these reports independently. Never include credentials, personal data, full logs or saves.
+
 
   - type: dropdown
     id: category
@@ -45,14 +44,5 @@ body:
       label: "Why it matters"
       description: "How does this affect your enjoyment of the game?"
       placeholder: "This matters because..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: "Screenshots"
-      description: "Drag and drop any relevant screenshots here."
-      placeholder: "Drag files here..."
     validations:
       required: false

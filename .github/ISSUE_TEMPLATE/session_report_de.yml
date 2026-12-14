@@ -1,13 +1,26 @@
-name: "🎮 Sitzungsbericht (Deutsch)"
+name: "Web · 🎮 Sitzungsbericht (Deutsch)"
 description: "Teile eine Zusammenfassung deiner Spielsitzung auf Deutsch"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Sitzungsbericht
-        Sitzungsberichte sind unglaublich wertvoll — sie helfen uns, das gesamte Spielerlebnis besser zu verstehen.
-        Du kannst in diesem Template auf Deutsch schreiben.
+        **Support für die Webversion** — Das Webteam bearbeitet diese Berichte selbst. Keine Zugangsdaten, persönlichen Daten, vollständigen Protokolle oder Spielstände einreichen.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser und Version"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Bereitstellungsart und Spielversion"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -74,14 +87,5 @@ body:
       label: "Warum?"
       description: "Sag uns, warum du wieder spielen würdest oder nicht."
       placeholder: "Weil..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Noch etwas?"
-      description: "Weitere Gedanken, Screenshots oder Log-Dateien."
-      placeholder: "Dateien hierher ziehen oder noch etwas schreiben..."
     validations:
       required: false

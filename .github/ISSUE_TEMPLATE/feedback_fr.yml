@@ -1,13 +1,12 @@
-name: "💬 Feedback / Suggestion (Français)"
+name: "Web · 💬 Feedback / Suggestion (Français)"
 description: "Partager un retour ou une suggestion en français"
-labels: ["feedback"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Feedback / Suggestion
-        On adore avoir vos retours !
-        Vous pouvez écrire en français dans ce template.
+        **Assistance pour la version web** — L’équipe web traite ces signalements. Ne partagez ni identifiants, ni données personnelles, ni journaux complets, ni sauvegardes.
+
 
   - type: dropdown
     id: category
@@ -45,14 +44,5 @@ body:
       label: "Pourquoi c'est important"
       description: "Comment cela affecte-t-il votre plaisir de jeu ?"
       placeholder: "C'est important parce que..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: "Captures d'écran"
-      description: "Glissez ici toute capture pertinente."
-      placeholder: "Glissez les fichiers ici..."
     validations:
       required: false

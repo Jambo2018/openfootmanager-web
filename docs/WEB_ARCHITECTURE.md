@@ -57,7 +57,7 @@ domain.
 ## Frontend
 
 - React 19 + TypeScript + Vite + Tailwind v4.
-- Routing: /, /select-team, /dashboard, /match, /settings, /sim-lab, /world-editor.
+- Routing: /, /about, /select-team, /dashboard, /match, /settings, /sim-lab, /world-editor.
 - Dashboard tabs are rendered conditionally, not by routes: Home, Squad, Tactics, Training,
   Schedule, Finances, Transfers, TransferCentre, HallOfFame, Players, Managers, Teams,
   Tournaments, Staff, Scouting, Youth, Inbox, Manager, News.

@@ -1,13 +1,12 @@
-name: "💬 Feedback / Vorschlag (Deutsch)"
+name: "Web · 💬 Feedback / Vorschlag (Deutsch)"
 description: "Teile Feedback oder Verbesserungsvorschläge auf Deutsch"
-labels: ["feedback"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Feedback / Vorschlag
-        Wir freuen uns über dein Feedback!
-        Du kannst in diesem Template auf Deutsch schreiben.
+        **Support für die Webversion** — Das Webteam bearbeitet diese Berichte selbst. Keine Zugangsdaten, persönlichen Daten, vollständigen Protokolle oder Spielstände einreichen.
+
 
   - type: dropdown
     id: category
@@ -45,14 +44,5 @@ body:
       label: "Warum das wichtig ist"
       description: "Wie wirkt sich das auf deinen Spielspaß aus?"
       placeholder: "Das ist wichtig, weil..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: "Screenshots"
-      description: "Ziehe hier relevante Screenshots hinein."
-      placeholder: "Dateien hierher ziehen..."
     validations:
       required: false

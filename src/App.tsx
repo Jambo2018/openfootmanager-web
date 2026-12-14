@@ -5,6 +5,7 @@ import i18n, { changeAppLanguage } from "./i18n";
 import { formatAppVersion } from "./lib/appVersion";
 import "./App.css";
 
+const About = lazy(() => import("./pages/About"));
 const MainMenu = lazy(() => import("./pages/MainMenu"));
 const TeamSelection = lazy(() => import("./pages/TeamSelection"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -66,6 +67,7 @@ function App() {
           <Route path="/select-team" element={<TeamSelection />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/match" element={<MatchSimulation />} />
+          <Route path="/about" element={<About />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/sim-lab" element={<SimLab />} />
           <Route path="/world-editor" element={<WorldEditorPage />} />

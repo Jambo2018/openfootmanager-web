@@ -6,7 +6,7 @@
 
 Run a football club in your browser. Build a squad, set the press and decide how much of next season’s budget to spend on one more striker. Host the game yourself and keep your saves on your machine.
 
-An independent Web edition based on [OpenFoot Manager](https://github.com/openfootmanager/openfootmanager). The original project and its contributors have no affiliation with or endorsement of this fork.
+An unofficial Web edition of [OpenFoot Manager](https://github.com/openfootmanager/openfootmanager), maintained independently by Jambo2018. [Report Web issues here](https://github.com/Jambo2018/openfootmanager-web/issues/new/choose). Our team handles browser, deployment and save problems independently of the original maintainers.
 
 ## Inside the dugout
 
@@ -55,7 +55,7 @@ Open [the local game](http://127.0.0.1:8080/), start a career and choose a club.
 
 OpenFoot Manager began in 2020. The February 2026 rewrite brought Rust, React and Tauri together. Our Web work began in August from [the desktop baseline](https://github.com/openfootmanager/openfootmanager/commit/c88403754b4453a170e93ef8c5586fb537f11ed8). The independent repository followed in December. We reconstructed the Web history from matching snapshots, preserving upstream authorship. See [provenance](NOTICE.md).
 
-**Why maintain a fork?** The [desktop vision at the fork point](https://github.com/openfootmanager/openfootmanager/blob/c88403754b4453a170e93ef8c5586fb537f11ed8/VISION.md) prioritised offline play. Merging this edition wholesale would remove its desktop shell, replace local commands with HTTP and move file access to the server. Supporting both would require separate adapters and tests. Shared fixes to simulation or translations can still be proposed upstream.
+**Why maintain a fork?** The [desktop vision at the fork point](https://github.com/openfootmanager/openfootmanager/blob/c88403754b4453a170e93ef8c5586fb537f11ed8/VISION.md) prioritised offline play. Merging this edition wholesale would remove its desktop shell, replace local commands with HTTP and move file access to the server. We respect that direction and maintain the browser adapters and tests ourselves to keep that work off the desktop team’s plate. Shared fixes to simulation or translations can still be proposed upstream.
 
 ## Under the hood
 

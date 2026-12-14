@@ -5,7 +5,7 @@ import { useSettingsStore, AppSettings } from "../store/settingsStore";
 import { useTheme } from "../context/ThemeContext";
 import { ThemeToggle, Select } from "../components/ui";
 import { SUPPORTED_LANGUAGES, changeAppLanguage } from "../i18n";
-import { formatAppVersion } from "../lib/appVersion";
+import ProjectLinks from "../components/menu/ProjectLinks";
 import { clearAllSaves } from "../services/saveService";
 import { exportCurrentWorld } from "../services/worldService";
 import {
@@ -412,19 +412,7 @@ export default function Settings() {
 
         {/* ─── About ─── */}
         <Section title={t("settings.about")} icon={<Zap className="w-5 h-5" />}>
-          <div className="flex justify-between items-center">
-            <div>
-              <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                {t("app.name")}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                {formatAppVersion()}
-              </p>
-            </div>
-            <span className="text-[10px] font-heading uppercase tracking-widest text-gray-400 dark:text-gray-600">
-              {t("app.publisher")}
-            </span>
-          </div>
+          <ProjectLinks />
         </Section>
       </div>
     </div>

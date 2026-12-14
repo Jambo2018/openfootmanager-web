@@ -1,13 +1,26 @@
-name: "🎮 Relatório de Sessão (Português BR)"
+name: "Web · 🎮 Relatório de Sessão (Português BR)"
 description: "Compartilhe um resumo da sua sessão de jogo em português do Brasil"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Relatório de Sessão
-        Relatórios de sessão são incrivelmente valiosos — eles ajudam a gente a entender a experiência completa do jogador.
-        Você pode escrever em português do Brasil neste template.
+        **Suporte da versão web** — A equipe web cuida destes relatos. Não compartilhe credenciais, dados pessoais, logs completos nem jogos salvos.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navegador e versão"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Método de implantação e versão do jogo"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -74,14 +87,5 @@ body:
       label: "Por quê?"
       description: "Conte pra gente por que você jogaria ou não de novo."
       placeholder: "Porque..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Mais alguma coisa?"
-      description: "Qualquer outro comentário, captura ou arquivo de log."
-      placeholder: "Arraste arquivos aqui ou escreva qualquer outra coisa..."
     validations:
       required: false

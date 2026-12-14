@@ -92,73 +92,23 @@ cargo test --workspace
 
 If your change affects both layers, run both test suites.
 
-### Versioning and release streams
+### Web releases and upstream contributions
 
-We follow the odd/even convention used by projects like GNOME and PCSX2:
+Web changes target [Jambo2018/openfootmanager-web](https://github.com/Jambo2018/openfootmanager-web)
+on `master`. Check both the base repository and branch in the pull request form.
+The version comes from `package.json`. A push to master deploys the static product site.
+Docker builds and game releases are separate. When distributing a game image, identify the
+exact source revision and provide its corresponding source, build scripts, license and notices.
 
-- **Odd minor versions (`0.3.x`)** are the *unstable* stream. Upstream nightlies live on `develop`; this fork integrates on `master`.
-- **Even minor versions (`0.4.x`)** are *stable* releases, cut from the `release` branch.
+The Web team owns browser, deployment, HTTP, save handling and integration reports.
+Please [report them here](.github/SUPPORT.md). We investigate shared gameplay bugs first.
+Only after reproducing a problem on an unmodified upstream build should a maintainer check
+for existing upstream reports and offer a minimal, sanitized reproduction.
 
-So a user on `0.3.x` knows they are on an unstable build just from the number.
-
-The base version lives in three files that must stay in sync:
-
-- `package.json` (the source of truth the build reads)
-- `src-tauri/Cargo.toml`
-- `package.json`
-
-**Do not bump these per build.** They only change when a release stream branches
-(`0.3` → `0.4`). Everything that varies build to build — the channel, the commit hash, the
-build date — is injected by `vite.config.ts` as `__APP_VERSION__`, `__APP_CHANNEL__`,
-`__APP_COMMIT__` and `__APP_BUILD_DATE__`, and formatted by `formatAppVersion()` in
-`src/lib/appVersion.ts`:
-
-| build | shown in the UI and window title |
-| --- | --- |
-| stable | `v0.4.0` |
-| nightly | `v0.3.0-nightly · f164fcd` |
-| local | `v0.3.0-dev · f164fcd` |
-
-The channel is set by CI via the `OFM_CHANNEL` environment variable; locally it defaults to
-`dev`. It is deliberately not translated — it is part of a semver identifier, not prose.
-
-Version numbers do not carry a maturity tag. There is no `0.4.0-beta` — the odd/even number already
-says whether a build is stable, and "this project is pre-1.0" is said in
-[VISION.md](VISION.md#what-10-means), not in every version string. Older roadmap entries used
-`-alpha`/`-beta` suffixes; those are historical.
-
-### What "stable" means
-
-An even release is a promise, so it has a gate. Before a stable version is cut from `release`, all of
-the following must hold:
-
-- **No open `release-blocker` issues** in that release's milestone.
-- **A full season plays start to finish** — create a career, play through to the end of the season,
-  including a transfer window and the season rollover, without hitting a blocking defect.
-- **Saves round-trip.** Save and load at several points in that playthrough, and confirm nothing is
-  lost. See [`docs/SAVE_SYSTEM_DESIGN.md`](docs/SAVE_SYSTEM_DESIGN.md); a save written by a stable
-  release must keep loading for the life of that stable line.
-- **Translations are complete** — `src/i18n/localeCoverage.test.ts` green across all 11 locales, and
-  no untranslated player-facing strings introduced since the last cut (see [Translations](#translations)).
-- **The suite is green** — pnpm test, cargo test --workspace, and cargo clippy with -D warnings.
-
-The full-season playthrough is currently a manual check. An automated scenario suite driving the game
-through the browser is planned for 0.4.0, and joins this list when it lands.
-
-Nightlies carry none of these promises, which is the entire point of having two streams: `master` can
-move fast because `release` is the thing that has to be trustworthy.
-
-### Release workflows
-
-- `publish-nightly` runs on every push to `develop` and upserts a single **rolling** `nightly`
-  release: one entry that is replaced in place, so the releases page never fills with
-  indistinguishable builds. It is never deleted up front, so a failed build leaves the last
-  good nightly intact.
-- `publish` runs on pushes to `release` and creates `v__VERSION__` as a non-prerelease, which
-  is what gives the releases page its "Latest" badge.
-- The `*-release-manifest` workflows generate the download manifest consumed by the website.
-  Because upserting a release does not re-fire `release: published`, the nightly build
-  dispatches `nightly-release-manifest.yml` explicitly when it finishes.
+For a shared fix, start a clean branch from upstream's current development branch, isolate the
+change and its regression test, and follow the [upstream contribution guide](https://github.com/openfootmanager/openfootmanager/blob/develop/CONTRIBUTING.md).
+Disclose AI assistance. Keep the Web history and deployment changes out of that pull request.
+Coordinate privately with the reporter before reusing their material. Nothing is forwarded automatically.
 
 ### Translations
 

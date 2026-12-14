@@ -1,13 +1,26 @@
-name: "🎮 Resoconto di Sessione (Italiano)"
+name: "Web · 🎮 Resoconto di Sessione (Italiano)"
 description: "Condividi un riepilogo della tua sessione di gioco in italiano"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Resoconto di Sessione
-        I resoconti di sessione sono incredibilmente preziosi: ci aiutano a capire l'esperienza completa del giocatore.
-        Puoi scrivere in italiano in questo template.
+        **Assistenza per la versione web** — Il team web gestisce queste segnalazioni. Non inviare credenziali, dati personali, registri completi o salvataggi.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser e versione"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Metodo di installazione e versione del gioco"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -74,14 +87,5 @@ body:
       label: "Perché?"
       description: "Dicci perché giocheresti o non giocheresti di nuovo."
       placeholder: "Perché..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Altro?"
-      description: "Qualsiasi altro pensiero, screenshot o file di log."
-      placeholder: "Trascina qui i file o scrivi qualsiasi altra cosa..."
     validations:
       required: false

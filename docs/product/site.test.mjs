@@ -42,3 +42,17 @@ test("publish only public assets", () => {
 		);
 	assert.equal(paths.filter((path) => path.endsWith(".jpg")).length, 4);
 });
+
+test("both editions direct Web feedback to the fork", () => {
+	for (const file of ["index.html", "zh-CN.html"]) {
+		const html = readFileSync(join(root, file), "utf8");
+		assert.match(
+			html,
+			/href="https:\/\/github.com\/Jambo2018\/openfootmanager-web\/issues\/new\/choose"/,
+		);
+		assert.doesNotMatch(
+			html,
+			/discord\.gg|openfootmanager\/openfootmanager\/issues/,
+		);
+	}
+});

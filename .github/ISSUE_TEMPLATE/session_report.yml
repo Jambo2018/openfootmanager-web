@@ -1,13 +1,26 @@
-name: "\U0001F3AE Session Report (English)"
+name: "Web · \U0001F3AE Session Report (English)"
 description: "Share a summary of your play session in English"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Session Report
-        Session reports are incredibly valuable — they help us understand the full player experience.
-        Please write in English in this template.
+        **Web edition support** — The Web team handles these reports independently. Never include credentials, personal data, full logs or saves.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser and version"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Deployment method and game version"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -51,8 +64,8 @@ body:
       label: "Top 3 things I'd improve"
       description: "If you could change three things, what would they be?"
       placeholder: |
-        1. 
-        2. 
+        1.
+        2.
         3.
     validations:
       required: true
@@ -74,14 +87,5 @@ body:
       label: "Why?"
       description: "Tell us why you would or wouldn't play again."
       placeholder: "Because..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Anything else?"
-      description: "Any other thoughts, screenshots, or log files."
-      placeholder: "Drag files here or write anything else..."
     validations:
       required: false

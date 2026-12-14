@@ -1,7 +1,6 @@
 {
   "global": [
     "app.name",
-    "app.publisher",
     "date.day",
     "match.pen",
     "squad.jerseyNumber",

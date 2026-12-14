@@ -1,13 +1,26 @@
-name: "🎮 Relatório de Sessão (Português PT)"
+name: "Web · 🎮 Relatório de Sessão (Português PT)"
 description: "Partilha um resumo da tua sessão de jogo em português europeu"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Relatório de Sessão
-        Os relatórios de sessão são incrivelmente valiosos — ajudam-nos a perceber a experiência completa do jogador.
-        Podes escrever em português europeu neste template.
+        **Apoio à versão Web** — A equipa Web trata destes pedidos. Não partilhes credenciais, dados pessoais, registos completos ou jogos guardados.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navegador e versão"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Método de instalação e versão do jogo"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -74,14 +87,5 @@ body:
       label: "Porquê?"
       description: "Conta-nos porque jogarias ou não novamente."
       placeholder: "Porque..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "Mais alguma coisa?"
-      description: "Quaisquer outras ideias, capturas ou ficheiros de log."
-      placeholder: "Arrasta ficheiros aqui ou escreve qualquer outra coisa..."
     validations:
       required: false

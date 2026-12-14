@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "OpenFoot Manager Web",
-    "publisher": "Sturdy Robot"
+    "publisher": "Neoficiální webovou verzi nezávisle spravuje Jambo2018."
   },
   "menu": {
     "newGame": "Nová hra",
@@ -21,7 +21,12 @@
     "loadGameFailed": "Nepodařilo se načíst hru: {{error}}",
     "invalidWorldDb": "Neplatný soubor databáze světa: {{error}}",
     "failedStartGame": "Nepodařilo se spustit hru: {{error}}",
-    "openDiscord": "Otevřít Discord",
+    "reportWeb": "Zpětná vazba",
+    "website": "Webové stránky hry",
+    "upstream": "Původní projekt pro počítače",
+    "license": "Licence GPLv3",
+    "credits": "Děkujeme autorovi Pedrenrique G. Guimarães a všem přispěvatelům OpenFoot Manager za původní hru.",
+    "support": "Problémy s prohlížečem, Dockerem a uloženými hrami hlaste webovému týmu. Neuvádějte soukromé údaje ani přihlašovací údaje.",
     "openGithub": "Otevřít GitHub",
     "mainMenu": "Hlavní menu",
     "worldEditor": "Editor světa"

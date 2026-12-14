@@ -6,7 +6,7 @@
 
 在浏览器里经营一家足球俱乐部。挑选首发，决定何时压上逼抢，也要考虑为了再签一名前锋，值得动用多少下赛季的预算。你可以自己部署游戏，把存档留在自己的机器上。
 
-本项目源自 [OpenFoot Manager](https://github.com/openfootmanager/openfootmanager)，由独立维护者开发。原项目及其贡献者未参与本分支的运营，也未为其背书。
+本项目是基于 [OpenFoot Manager](https://github.com/openfootmanager/openfootmanager) 的非官方 Web 版，由 Jambo2018 独立维护。浏览器、部署和存档问题请向[网页版反馈](https://github.com/Jambo2018/openfootmanager-web/issues/new/choose)。原项目团队不负责本版支持。
 
 ## 走进教练席
 
@@ -55,7 +55,7 @@ curl --fail http://127.0.0.1:8080/health/ready
 
 OpenFoot Manager 始于 2020 年。2026 年 2 月，项目采用 Rust、React 和 Tauri 重写。8 月，我们从[桌面版基线](https://github.com/openfootmanager/openfootmanager/commit/c88403754b4453a170e93ef8c5586fb537f11ed8)开始 Web 改造，12 月独立建仓。我们通过核对源码快照重建了 Web 开发历史，保留上游原始署名。详见[来源声明](NOTICE.md)。
 
-**为什么独立维护？** [分叉时的桌面版愿景](https://github.com/openfootmanager/openfootmanager/blob/c88403754b4453a170e93ef8c5586fb537f11ed8/VISION.md)优先保障离线单机体验。整套合回会移除桌面外壳，将本地命令改为 HTTP 请求，并把文件操作移到服务器。同时支持两种运行方式需要分别维护适配层和测试。通用的模拟逻辑修复和翻译改进仍然可以单独贡献给上游。
+**为什么独立维护？** [分叉时的桌面版愿景](https://github.com/openfootmanager/openfootmanager/blob/c88403754b4453a170e93ef8c5586fb537f11ed8/VISION.md)优先保障离线单机体验。整套合回会移除桌面外壳，将本地命令改为 HTTP 请求，并把文件操作移到服务器。我们尊重原项目的选择，自行承担 Web 适配和测试工作，避免给上游增加维护负担。通用的模拟逻辑修复和翻译改进仍然可以单独贡献给上游。
 
 ## 游戏如何运转
 

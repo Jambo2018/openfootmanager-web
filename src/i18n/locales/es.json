@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "OpenFoot Manager Web",
-    "publisher": "Sturdy Robot"
+    "publisher": "Edición web no oficial mantenida de forma independiente por Jambo2018."
   },
   "menu": {
     "newGame": "Nuevo Juego",
@@ -21,7 +21,12 @@
     "loadGameFailed": "No se pudo cargar la partida: {{error}}",
     "invalidWorldDb": "Archivo de base de datos de mundo inválido: {{error}}",
     "failedStartGame": "Error al iniciar el juego: {{error}}",
-    "openDiscord": "Abrir comunidad de Discord",
+    "reportWeb": "Comentarios web",
+    "website": "Sitio de la edición web",
+    "upstream": "Proyecto de escritorio original",
+    "license": "Licencia GPLv3",
+    "credits": "Gracias a Pedrenrique G. Guimarães y a quienes contribuyeron al juego original OpenFoot Manager.",
+    "support": "Comunica los problemas del navegador, Docker y las partidas guardadas al equipo web. No incluyas datos privados ni credenciales.",
     "openGithub": "Abrir repositorio de GitHub",
     "mainMenu": "Menú principal",
     "worldEditor": "Editor de Mundos"

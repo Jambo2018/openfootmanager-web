@@ -1,14 +1,26 @@
-name: "🐛 Reporte de Bug (Español)"
+name: "Web · 🐛 Reporte de Bug (Español)"
 description: "Reporta un bug o crash en español"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Reporte de Bug
-        ¡Gracias por reportar un bug!
-        Por favor completa tantos detalles como puedas.
-        Puedes escribir en español en este template.
+        **Soporte de la versión web** — El equipo web se encarga de estos informes. No compartas credenciales, datos personales, registros completos ni partidas guardadas.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navegador y versión"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Método de despliegue y versión del juego"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: textarea
     id: what-happened
@@ -40,7 +52,7 @@ body:
         4. Haz clic en "Ir al campo"
         5. El juego crashea
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: frequency
@@ -77,27 +89,5 @@ body:
       label: "Resolución de pantalla"
       description: "ej. 1920x1080"
       placeholder: "1920x1080"
-    validations:
-      required: false
-
-  - type: checkboxes
-    id: logs
-    attributes:
-      label: "Archivos de log"
-      description: |
-        ¡Por favor adjunta tus archivos de log! Nos ayudan a arreglar bugs mucho más rápido.
-        **Windows:** `C:\Users\<Tú>\AppData\Roaming\com.sturdyrobot.openfootmanager\logs\`
-        **macOS:** `~/Library/Application Support/com.sturdyrobot.openfootmanager/logs/`
-        **Linux:** `~/.local/share/com.sturdyrobot.openfootmanager/logs/`
-      options:
-        - label: "He adjuntado mis archivos de log (arrastra abajo la carpeta logs comprimida en zip)"
-          required: false
-
-  - type: textarea
-    id: logs-and-screenshots
-    attributes:
-      label: "Archivos de log y capturas"
-      description: "Arrastra aquí la carpeta logs comprimida y cualquier captura relevante."
-      placeholder: "Arrastra aquí los archivos..."
     validations:
       required: false

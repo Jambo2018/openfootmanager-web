@@ -1,13 +1,12 @@
-name: "💬 反馈 / 建议（简体中文）"
+name: "Web · 💬 反馈 / 建议（简体中文）"
 description: "用简体中文分享反馈或改进建议"
-labels: ["feedback"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## 反馈 / 建议
-        我们很想听听你的想法！
-        你可以直接使用简体中文填写此模板。
+        **网页版支持** — 网页版维护者独立处理这些反馈。请勿提交凭据、个人信息、完整日志或存档。
+
 
   - type: dropdown
     id: category
@@ -45,14 +44,5 @@ body:
       label: "为什么这很重要？"
       description: "它会如何影响你的游戏体验？"
       placeholder: "这很重要，因为……"
-    validations:
-      required: false
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: "截图"
-      description: "请把相关截图拖拽到这里。"
-      placeholder: "把文件拖到这里……"
     validations:
       required: false

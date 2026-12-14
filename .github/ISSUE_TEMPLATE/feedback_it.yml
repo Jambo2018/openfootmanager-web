@@ -1,13 +1,12 @@
-name: "💬 Feedback / Suggerimento (Italiano)"
+name: "Web · 💬 Feedback / Suggerimento (Italiano)"
 description: "Condividi feedback o suggerimenti in italiano"
-labels: ["feedback"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Feedback / Suggerimento
-        Ci farebbe davvero piacere sentire la tua opinione!
-        Puoi scrivere in italiano in questo template.
+        **Assistenza per la versione web** — Il team web gestisce queste segnalazioni. Non inviare credenziali, dati personali, registri completi o salvataggi.
+
 
   - type: dropdown
     id: category
@@ -45,14 +44,5 @@ body:
       label: "Perché è importante"
       description: "In che modo questo influisce sul tuo divertimento nel gioco?"
       placeholder: "È importante perché..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: "Screenshot"
-      description: "Trascina qui eventuali screenshot rilevanti."
-      placeholder: "Trascina qui i file..."
     validations:
       required: false

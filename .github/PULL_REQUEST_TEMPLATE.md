@@ -1,7 +1,7 @@
 <!--
-Thanks for contributing to OpenFoot Manager!
+Thanks for contributing to OpenFoot Manager Web!
 
-Target branch must be `develop`. Give the PR a conventional-commit title, e.g.
+Target Jambo2018/openfootmanager-web on `master`. Check the base repository before submitting. Give the PR a conventional-commit title, e.g.
   fix(ui): stop the Select menu being clipped by overflow ancestors
   feat(world-cup): multi-season qualifying
   test(training): cover the peaked-player regression
@@ -12,7 +12,7 @@ Target branch must be `develop`. Give the PR a conventional-commit title, e.g.
 <!-- What changes, and what problem it solves. The "why" matters more than the "what" —
      the diff already says what. -->
 
-Closes #
+<!-- Link the Web issue, for example Closes #123. -->
 
 ## How to verify
 
@@ -22,14 +22,14 @@ Closes #
 
 ## Checklist
 
-- [ ] Targets `develop`, branched from an up-to-date `develop`
+- [ ] Targets `master`, branched from an up-to-date `master`
 - [ ] Conventional-commit title
 - [ ] Linked to an issue (open one first for new features — see [CONTRIBUTING.md](../CONTRIBUTING.md))
 
 **Tests**
 
 - [ ] New behaviour has a test that would have failed before this change
-- [ ] `npm test` passes
+- [ ] `pnpm test` passes
 - [ ] `cargo test --manifest-path src-tauri/Cargo.toml --workspace` passes
 - [ ] `cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings` is clean
 
@@ -37,7 +37,7 @@ Closes #
 
 - [ ] Added to `src/i18n/locales/en.json`
 - [ ] Translated into **all 10** other locales — `cs de es fr it pt pt-BR ru tr zh-CN`
-- [ ] `npx vitest run src/i18n` passes
+- [ ] `pnpm exec vitest run src/i18n` passes
 - [ ] Backend strings emit translation **keys**, not English prose
 
 **If this changes the UI**
@@ -55,8 +55,8 @@ Closes #
 
 **If this changes docs-worthy behaviour**
 
-- [ ] `docs/ARCHITECTURE.md` command tables updated
-- [ ] `docs/MCP_SERVER.md` tool tables and counts updated
+- [ ] Updated the Web architecture or deployment guide as needed
+- [ ] Updated the English and Chinese READMEs together for product changes
 
 ---
 

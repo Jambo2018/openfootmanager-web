@@ -1,14 +1,26 @@
-name: "🐛 Relatório de Bug (Português PT)"
+name: "Web · 🐛 Relatório de Bug (Português PT)"
 description: "Reportar um bug ou crash em português europeu"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Relatório de Bug
-        Obrigado por reportares um bug!
-        Por favor preenche o máximo de detalhes possível.
-        Podes escrever em português europeu neste template.
+        **Apoio à versão Web** — A equipa Web trata destes pedidos. Não partilhes credenciais, dados pessoais, registos completos ou jogos guardados.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navegador e versão"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Método de instalação e versão do jogo"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: textarea
     id: what-happened
@@ -40,7 +52,7 @@ body:
         4. Clica em "Vai para o Campo"
         5. O jogo crasha
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: frequency
@@ -77,27 +89,5 @@ body:
       label: "Resolução do ecrã"
       description: "ex. 1920x1080"
       placeholder: "1920x1080"
-    validations:
-      required: false
-
-  - type: checkboxes
-    id: logs
-    attributes:
-      label: "Ficheiros de log"
-      description: |
-        Por favor anexa os teus ficheiros de log! Ajudam-nos a corrigir bugs muito mais depressa.
-        **Windows:** `C:\Users\<Tu>\AppData\Roaming\com.sturdyrobot.openfootmanager\logs\`
-        **macOS:** `~/Library/Application Support/com.sturdyrobot.openfootmanager/logs/`
-        **Linux:** `~/.local/share/com.sturdyrobot.openfootmanager/logs/`
-      options:
-        - label: "Anexei os meus ficheiros de log (arrasta abaixo a pasta logs comprimida em zip)"
-          required: false
-
-  - type: textarea
-    id: logs-and-screenshots
-    attributes:
-      label: "Ficheiros de log e capturas"
-      description: "Arrasta aqui a pasta logs comprimida e quaisquer capturas relevantes."
-      placeholder: "Arrasta ficheiros aqui..."
     validations:
       required: false

@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "OpenFoot Manager Web",
-    "publisher": "Sturdy Robot"
+    "publisher": "本项目是由 Jambo2018 独立维护的非官方 Web 版。"
   },
   "menu": {
     "newGame": "新游戏",
@@ -21,7 +21,12 @@
     "loadGameFailed": "无法加载存档：{{error}}",
     "invalidWorldDb": "无效的世界数据库文件：{{error}}",
     "failedStartGame": "启动游戏失败：{{error}}",
-    "openDiscord": "打开 Discord 社区",
+    "reportWeb": "网页版反馈",
+    "website": "网页版官网",
+    "upstream": "原桌面项目",
+    "license": "GPLv3 许可证",
+    "credits": "感谢 Pedrenrique G. Guimarães 和所有 OpenFoot Manager 贡献者开发了原版游戏。",
+    "support": "浏览器、Docker 和存档问题请向网页版维护者反馈。请勿公开个人信息或凭据。",
     "openGithub": "打开 GitHub 仓库",
     "mainMenu": "主菜单",
     "worldEditor": "世界编辑器"

@@ -1,14 +1,26 @@
-name: "🐛 Bug melden (Deutsch)"
+name: "Web · 🐛 Bug melden (Deutsch)"
 description: "Melde einen Bug oder Absturz auf Deutsch"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Bug melden
-        Danke für das Melden eines Bugs!
-        Bitte fülle so viele Details wie möglich aus.
-        Du kannst in diesem Template auf Deutsch schreiben.
+        **Support für die Webversion** — Das Webteam bearbeitet diese Berichte selbst. Keine Zugangsdaten, persönlichen Daten, vollständigen Protokolle oder Spielstände einreichen.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser und Version"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Bereitstellungsart und Spielversion"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: textarea
     id: what-happened
@@ -40,7 +52,7 @@ body:
         4. Auf "Gehe aufs Feld" klicken
         5. Das Spiel stürzt ab
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: frequency
@@ -77,27 +89,5 @@ body:
       label: "Bildschirmauflösung"
       description: "z. B. 1920x1080"
       placeholder: "1920x1080"
-    validations:
-      required: false
-
-  - type: checkboxes
-    id: logs
-    attributes:
-      label: "Log-Dateien"
-      description: |
-        Bitte hänge deine Log-Dateien an! Sie helfen uns, Bugs viel schneller zu beheben.
-        **Windows:** `C:\Users\<Du>\AppData\Roaming\com.sturdyrobot.openfootmanager\logs\`
-        **macOS:** `~/Library/Application Support/com.sturdyrobot.openfootmanager/logs/`
-        **Linux:** `~/.local/share/com.sturdyrobot.openfootmanager/logs/`
-      options:
-        - label: "Ich habe meine Log-Dateien angehängt (ziehe den gezippten logs-Ordner unten hinein)"
-          required: false
-
-  - type: textarea
-    id: logs-and-screenshots
-    attributes:
-      label: "Log-Dateien und Screenshots"
-      description: "Ziehe hier deinen gezippten logs-Ordner und relevante Screenshots hinein."
-      placeholder: "Dateien hierher ziehen..."
     validations:
       required: false

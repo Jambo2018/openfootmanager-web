@@ -1,77 +1,14 @@
-# Openfoot Manager — Guia para Testadores Beta
+# OpenFoot Manager Web · Apoio à versão Web
 
-Olá e bem-vindo ao beta do **Openfoot Manager**! Antes de mais — muito obrigado por estares aqui. A sério. O facto de estares disposto a jogar um jogo inacabado e a ajudar-nos a melhorá-lo significa imenso para nós.
+A equipa Web trata destes pedidos. Não partilhes credenciais, dados pessoais, registos completos ou jogos guardados.
 
-Este guia vai explicar-te o que é o jogo, o que funciona, o que ainda não funciona, e como nos podes ajudar da melhor forma.
+- [**Relatório de Bug**](https://github.com/Jambo2018/openfootmanager-web/issues/new?template=bug_report_pt.yml) — Algo crashou, partiu-se ou comportou-se incorretamente
+- [**Feedback / Sugestão**](https://github.com/Jambo2018/openfootmanager-web/issues/new?template=feedback_pt.yml) — Problemas de usabilidade, equilíbrio ou ideias
+- [**Relatório de Sessão**](https://github.com/Jambo2018/openfootmanager-web/issues/new?template=session_report_pt.yml) — Um resumo da tua sessão de jogo (super valioso!)
 
----
+- [Docker](WEB_DOCKER_DEPLOYMENT.md) · [GitHub](https://github.com/Jambo2018/openfootmanager-web)
 
-## O que é o Openfoot Manager?
-
-O Openfoot Manager é um **jogo de simulação de gestão de futebol open-source**. Pensa nele como uma carta de amor ao género clássico de football manager — assumes o comando de um clube, geres o teu plantel, defines táticas, tratas de transferências e guias a tua equipa ao longo de uma temporada completa de futebol competitivo.
-
-É construído como uma aplicação de desktop com [Tauri](https://tauri.app/) (backend em Rust + frontend em React), o que significa que corre nativamente em Windows, macOS e Linux sem precisar de browser ou ligação à internet.
-
-### O que está neste beta
-
-Eis o que podes fazer neste momento:
-
-- **Criar um treinador** com o teu nome, data de nascimento e nacionalidade
-- **Escolher uma equipa** de uma liga gerada com 16 equipas
-- **Gerir o teu plantel** — definir formações, escolher o onze inicial, designar marcadores de bolas paradas
-- **Treinar os teus jogadores** — escolher foco de treino, intensidade e calendário semanal
-- **Contratar e dispensar staff** — treinadores adjuntos, fisioterapeutas, olheiros, assistentes
-- **Jogar jogos** — simulação minuto a minuto com controlos táticos, ou delegar no teu assistente
-- **Palestras ao intervalo** e **conferências de imprensa pós-jogo** que afetam a moral
-- **Ler as notícias** — relatórios de jogos, resumos de jornada, atualizações da classificação
-- **Gerir a tua caixa de entrada** — mensagens do staff, direção e eventos do jogo
-- **Observar jogadores** e **fazer transferências**
-- **Acompanhar as finanças** — salários, orçamentos, receitas
-- **Completar uma temporada inteira** e avançar para a seguinte
-
-### O que NÃO está neste beta
-
-Para alinhar expectativas — aqui estão coisas planeadas mas ainda não implementadas:
-
-- Múltiplas ligas / promoções / despromoções
-- Competições de taça
-- Negociação de contratos de jogadores
-- Academia / formação de jovens
-- Táticas detalhadas (marcação individual, lances de bola parada ensaiados, etc.)
-- Multijogador
-- Som / música
-- Tutorial / introdução guiada para além da primeira semana
-
-Vamos lá chegar. Mas agora, precisamos da tua ajuda para encontrar os bugs e as arestas no que já temos.
-
----
-
-## Primeiros Passos
-
-### Instalação
-
-1. Descarrega o instalador para a tua plataforma a partir do link que te enviámos
-2. Executa o instalador — no Windows pode aparecer um aviso do SmartScreen porque a aplicação ainda não está assinada digitalmente. Clica em "Mais informações" → "Executar mesmo assim"
-3. Abre o **Openfoot Manager**
-
-### O teu primeiro jogo
-
-1. Clica em **New Game** no menu principal
-2. Preenche os dados do teu treinador (nome, data de nascimento, nacionalidade)
-3. Escolhe uma base de dados de mundo (o "Random World" por defeito está ótimo)
-4. Escolhe uma equipa da lista — vê as estatísticas e escolhe uma que te pareça divertida
-5. Vais parar ao **Dashboard** — este é o teu centro de comando
-
-### Coisas importantes a saber
-
-- O botão **Continue** (canto superior direito) avança o tempo em um dia. A seta ao lado permite saltar para o dia de jogo.
-- A **barra lateral** à esquerda é a tua navegação — Plantel, Táticas, Treino, Calendário, Finanças, etc.
-- Antes de um jogo, escolhes como queres jogá-lo: **Go to the Field** (controlo total), **Watch as Spectator** (ver a IA jogar), ou **Delegate to Assistant** (resultado instantâneo).
-- Durante os jogos, podes fazer substituições, mudar a formação, alterar o estilo de jogo e ajustar os marcadores de bolas paradas.
-- Após os jogos, há palestra de intervalo/final e uma conferência de imprensa opcional.
-- O jogo **guarda automaticamente** quando voltas ao menu principal. Também podes guardar manualmente nas definições.
-
----
+[Arquivo da versão para computador](https://github.com/openfootmanager/openfootmanager/blob/c88403754b4453a170e93ef8c5586fb537f11ed8/docs/BETA_TESTING_GUIDE_PT.md)
 
 ## O Que Precisamos de Ti
 
@@ -115,57 +52,3 @@ Exemplos:
 - A moral dos jogadores nunca muda, faça eu o que fizer
 - As propostas de transferência são sempre rejeitadas
 - As equipas da IA parecem demasiado fracas / fortes
-
----
-
-## Como Enviar Feedback
-
-A forma mais fácil de enviar feedback é pelos nossos **templates de issue no GitHub**. Basta escolheres o certo e preencheres — **podes escrever no teu idioma!**
-
-Se quiseres falar com a equipa ou com outros jogadores, também podes juntar-te ao servidor de Discord: https://discord.gg/2CXaesaukT
-
-- [**Relatório de Bug**](https://github.com/openfootmanager/openfootmanager/issues/new?template=bug_report_pt.yml) — Algo crashou, partiu-se ou comportou-se incorretamente
-- [**Feedback / Sugestão**](https://github.com/openfootmanager/openfootmanager/issues/new?template=feedback_pt.yml) — Problemas de usabilidade, equilíbrio ou ideias
-- [**Relatório de Sessão**](https://github.com/openfootmanager/openfootmanager/issues/new?template=session_report_pt.yml) — Um resumo da tua sessão de jogo (super valioso!)
-
-### Ficheiros de log
-
-Quando reportares um bug, **por favor inclui os teus ficheiros de log**. Contêm informação detalhada sobre o que o jogo estava a fazer quando algo correu mal, e muitas vezes são a diferença entre conseguirmos corrigir um bug em 5 minutos ou passarmos horas a tentar reproduzi-lo.
-
-**Onde encontrar os teus logs:**
-
-- **Windows:** `C:\Users\<OTeuUtilizador>\AppData\Roaming\com.sturdyrobot.openfootmanager\logs\`
-- **macOS:** `~/Library/Application Support/com.sturdyrobot.openfootmanager/logs/`
-- **Linux:** `~/.local/share/com.sturdyrobot.openfootmanager/logs/`
-
-Basta compactar (zip) toda a pasta `logs` e anexá-la ao teu relatório. Os logs não contêm informações pessoais — apenas eventos do jogo, comandos e rastreio de erros.
-
----
-
-## Problemas Conhecidos
-
-Aqui estão coisas que já sabemos — não precisas de as reportar (mas fica à vontade para comentar se afetarem a tua experiência):
-
-- **Sem som ou música** — o jogo é completamente silencioso por agora
-- **A escala da interface** pode não estar perfeita em todos os tamanhos de ecrã — verifica Definições → Display → UI Scale se algo parecer estranho
-- **Parte do texto não está traduzido** — a internacionalização é um trabalho em curso
-- **Os ficheiros de gravação deste beta podem não ser compatíveis** com versões futuras. Não te apegues demasiado às tuas gravações!
-- **O desempenho** pode diminuir ligeiramente ao simular muitos dias seguidos
-
----
-
-## Umas Últimas Palavras
-
-Este é um projeto de paixão. Não tem um grande estúdio nem um orçamento gordo por trás. É feito por pessoas que adoram futebol e adoram jogos, no tempo livre.
-
-O teu feedback durante este beta não é apenas "bom de ter" — está literalmente a moldar aquilo em que este jogo se vai tornar. Cada bug que reportares, cada "isto confundiu-me", cada "não seria fixe se..." — tudo conta.
-
-Por isso joga, diverte-te (esperamos nós!), e não te contenhas no feedback. Não há perguntas parvas e nenhum feedback é pequeno demais.
-
-Obrigado por fazeres parte disto. Vamos construir algo fantástico juntos.
-
-— A equipa Openfoot Manager
-
----
-
-*Versão beta 0.3.0*

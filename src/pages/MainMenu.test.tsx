@@ -24,11 +24,6 @@ vi.mock("@tauri-apps/api/core", () => ({
   isTauri: isTauriMock,
 }));
 
-const openUrlMock = vi.fn();
-vi.mock("@tauri-apps/plugin-opener", () => ({
-  openUrl: (...args: unknown[]) => openUrlMock(...args),
-}));
-
 // The native file-picker returns whatever the current test stages here.
 let dialogOpenResult: string | null = null;
 vi.mock("@tauri-apps/plugin-dialog", () => ({
@@ -300,7 +295,6 @@ describe("MainMenu", () => {
     setGameActiveMock.mockReset();
     setGameStateMock.mockReset();
     alertMock.mockReset();
-    openUrlMock.mockReset();
     dialogOpenResult = null;
     localStorage.clear();
     latestDatePickerOnChange = null;
@@ -901,34 +895,15 @@ describe("MainMenu", () => {
     expect(localStorage.getItem("ofm-generated-history-depth-years")).toBe("12");
   });
 
-  it("opens the Discord invite in a new browser tab", async () => {
-    const openWindow = vi.spyOn(window, "open").mockImplementation(() => null);
+  it("keeps feedback and code links on the Web fork", async () => {
     render(<MainMenu />);
-
-    const discordButton = await screen.findByRole("button", { name: "menu.openDiscord" });
-    fireEvent.click(discordButton);
-
-    expect(openWindow).toHaveBeenCalledWith(
-      "https://discord.gg/2CXaesaukT",
-      "_blank",
-      "noopener,noreferrer",
-    );
-    openWindow.mockRestore();
-  });
-
-  it("opens the GitHub repository in a new browser tab", async () => {
-    const openWindow = vi.spyOn(window, "open").mockImplementation(() => null);
-    render(<MainMenu />);
-
-    const githubButton = await screen.findByRole("button", { name: "menu.openGithub" });
-    fireEvent.click(githubButton);
-
-    expect(openWindow).toHaveBeenCalledWith(
-      "https://github.com/openfootmanager/openfootmanager",
-      "_blank",
-      "noopener,noreferrer",
-    );
-    openWindow.mockRestore();
+    expect(screen.getByText("app.publisher")).toBeInTheDocument();
+    const repo = "https://github.com/Jambo2018/openfootmanager-web";
+    expect(await screen.findByRole("link", { name: "menu.openGithub" })).toHaveAttribute("href", repo);
+    expect(screen.getByRole("link", { name: "menu.reportWeb" })).toHaveAttribute("href", `${repo}/issues/new/choose`);
+    expect(screen.getByRole("link", { name: "menu.website" })).toHaveAttribute("href", "https://jambo2018.github.io/openfootmanager-web/");
+    fireEvent.click(screen.getByRole("button", { name: "settings.about" }));
+    expect(navigateMock).toHaveBeenCalledWith("/about");
   });
 
   describe("profile confirm modal", () => {

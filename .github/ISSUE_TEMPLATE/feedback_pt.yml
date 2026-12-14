@@ -1,13 +1,12 @@
-name: "💬 Feedback / Sugestão (Português PT)"
+name: "Web · 💬 Feedback / Sugestão (Português PT)"
 description: "Partilha feedback ou sugestões em português europeu"
-labels: ["feedback"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Feedback / Sugestão
-        Adoramos ouvir a tua opinião!
-        Podes escrever em português europeu neste template.
+        **Apoio à versão Web** — A equipa Web trata destes pedidos. Não partilhes credenciais, dados pessoais, registos completos ou jogos guardados.
+
 
   - type: dropdown
     id: category
@@ -45,14 +44,5 @@ body:
       label: "Porque é importante"
       description: "Como é que isto afeta o teu prazer no jogo?"
       placeholder: "Isto é importante porque..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: "Capturas de ecrã"
-      description: "Arrasta aqui capturas relevantes."
-      placeholder: "Arrasta ficheiros aqui..."
     validations:
       required: false

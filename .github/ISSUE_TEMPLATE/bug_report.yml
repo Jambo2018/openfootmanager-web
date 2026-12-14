@@ -1,13 +1,26 @@
-name: "\U0001F41B Bug Report (English)"
+name: "Web · \U0001F41B Bug Report (English)"
 description: "Report a bug or crash in English"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Bug Report
-        Thank you for reporting a bug! Please fill in as much detail as you can.
-        Please write in English in this template.
+        **Web edition support** — The Web team handles these reports independently. Never include credentials, personal data, full logs or saves.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser and version"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Deployment method and game version"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: textarea
     id: what-happened
@@ -39,7 +52,7 @@ body:
         4. Click "Go to the Field"
         5. Game crashes
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: frequency
@@ -76,27 +89,5 @@ body:
       label: "Screen resolution"
       description: "e.g., 1920x1080"
       placeholder: "1920x1080"
-    validations:
-      required: false
-
-  - type: checkboxes
-    id: logs
-    attributes:
-      label: "Log files"
-      description: |
-        Please attach your log files! They help us fix bugs much faster.
-        **Windows:** `C:\Users\<You>\AppData\Roaming\com.sturdyrobot.openfootmanager\logs\`
-        **macOS:** `~/Library/Application Support/com.sturdyrobot.openfootmanager/logs/`
-        **Linux:** `~/.local/share/com.sturdyrobot.openfootmanager/logs/`
-      options:
-        - label: "I have attached my log files (drag & drop the zipped logs folder below)"
-          required: false
-
-  - type: textarea
-    id: logs-and-screenshots
-    attributes:
-      label: "Log files & screenshots"
-      description: "Drag and drop your zipped logs folder and any screenshots here."
-      placeholder: "Drag files here..."
     validations:
       required: false

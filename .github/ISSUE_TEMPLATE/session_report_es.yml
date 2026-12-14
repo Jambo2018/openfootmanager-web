@@ -1,13 +1,26 @@
-name: "🎮 Reporte de Sesión (Español)"
+name: "Web · 🎮 Reporte de Sesión (Español)"
 description: "Comparte un resumen de tu sesión de juego en español"
-labels: ["session-report"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Reporte de Sesión
-        Los reportes de sesión son muy valiosos: nos ayudan a entender la experiencia completa del jugador.
-        Puedes escribir en español en este template.
+        **Soporte de la versión web** — El equipo web se encarga de estos informes. No compartas credenciales, datos personales, registros completos ni partidas guardadas.
+
+  - type: input
+    id: browser
+    attributes:
+      label: "Navegador y versión"
+      placeholder: "Firefox 144"
+    validations:
+      required: true
+  - type: input
+    id: deployment
+    attributes:
+      label: "Método de despliegue y versión del juego"
+      placeholder: "Docker Compose · v0.3.0 · 55c6641"
+    validations:
+      required: true
 
   - type: input
     id: play-time
@@ -74,14 +87,5 @@ body:
       label: "¿Por qué?"
       description: "Cuéntanos por qué volverías o no a jugar."
       placeholder: "Porque..."
-    validations:
-      required: false
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: "¿Algo más?"
-      description: "Cualquier otra opinión, capturas o archivos de log."
-      placeholder: "Arrastra aquí archivos o escribe cualquier otra cosa..."
     validations:
       required: false
