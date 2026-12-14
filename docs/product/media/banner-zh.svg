@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="1200" height="400" rx="24" fill="#0a1128"/>
+<g transform="translate(740 45) rotate(-12 220 155)">
+<rect width="442" height="310" fill="#065f46" rx="8"/>
+<rect x="1" width="44" height="310" fill="#047857"/><rect x="89" width="44" height="310" fill="#047857"/><rect x="177" width="44" height="310" fill="#047857"/><rect x="265" width="44" height="310" fill="#047857"/><rect x="353" width="44" height="310" fill="#047857"/>
+<path d="M12 12H430V298H12Z M221 12V298 M12 78H82V232H12 M430 78H360V232H430 M12 122H38V188H12 M430 122H404V188H430" fill="none" stroke="#a7f3d0" stroke-width="3"/>
+<circle cx="221" cy="155" r="45" fill="none" stroke="#a7f3d0" stroke-width="3"/>
+<path d="M91 222Q162 110 235 204L316 94L385 153" stroke-dasharray="9 7" stroke="white" fill="none" stroke-width="4"/>
+<circle cx="91" cy="222" r="14" fill="#0a1128"/><circle cx="91" cy="222" r="9" fill="#ffd60a"/><circle cx="235" cy="204" r="14" fill="#0a1128"/><circle cx="235" cy="204" r="9" fill="#ffd60a"/><circle cx="316" cy="94" r="14" fill="#0a1128"/><circle cx="316" cy="94" r="9" fill="#ffd60a"/><circle cx="127" cy="68" r="14" fill="#0a1128"/><circle cx="127" cy="68" r="9" fill="#ffd60a"/><circle cx="199" cy="93" r="14" fill="#0a1128"/><circle cx="199" cy="93" r="9" fill="#ffd60a"/><circle cx="298" cy="244" r="14" fill="#0a1128"/><circle cx="298" cy="244" r="9" fill="#ffd60a"/>
+<path d="M363 151L387 155L381 132" fill="none" stroke="#ffd60a" stroke-width="3"/>
+</g><text x="54" y="78" fill="#34d399" text-anchor="start" font-size="25" font-weight="700">OPENFOOT   /   MANAGER WEB</text><text x="52" y="181" fill="#f8fafc" text-anchor="start" font-size="68" font-weight="700">你的俱乐部。</text><text x="52" y="259" fill="#f8fafc" text-anchor="start" font-size="68" font-weight="700">你的决策。</text><text x="52" y="338" fill="#ffd60a" text-anchor="start" font-size="68" font-weight="700">随处开赛。</text>
+</svg>

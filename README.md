@@ -1,127 +1,70 @@
 # OpenFoot Manager Web
 
-OpenFoot Manager Web is an independent, web-only fork of
-[OpenFoot Manager](https://github.com/openfootmanager/openfootmanager).
+[English](README.md) · [简体中文](README.zh-CN.md) · [Product site](https://jambo2018.github.io/openfootmanager-web/) · [GPLv3](LICENSE.md)
 
-It is not the official OpenFoot Manager project and is not affiliated with or
-endorsed by its maintainers. The upstream game is a Tauri desktop application; this
-fork keeps the same Rust game core and React UI, removes the desktop shell, and ships
-the game as a single self-hosted web container.
+![Your club. Your decisions. Anywhere.](docs/product/media/banner.svg)
 
-- Upstream: https://github.com/openfootmanager/openfootmanager
-- This fork: https://github.com/Jambo2018/openfootmanager-web
-- License: GPLv3 (see LICENSE.md)
-- Attribution: see NOTICE.md
+Run a football club in your browser. Build a squad, set the press and decide how much of next season’s budget to spend on one more striker. Host the game yourself and keep your saves on your machine.
 
----
+An independent Web edition based on [OpenFoot Manager](https://github.com/openfootmanager/openfootmanager). The original project and its contributors have no affiliation with or endorsement of this fork.
 
-## What is included
+## Inside the dugout
 
-- Match simulation -- 5-zone pitch model, minute-by-minute actions, 31 event
-  types, 18 player attributes, 21 traits, 9 tactical dials, 6 play styles, live
-  matches, extra time, penalty shootouts and AI managers.
-- Squad and staff -- formations, starting XI, roles, set pieces, kit patterns,
-  training focus/intensity/schedule, training groups, staff hiring and specialisations.
-- Transfers and contracts -- transfer/loan listings, bids, counter-offers, loan
-  buy options, free agents, renewals, exit intent, termination and wage policy.
-- Scouting and youth -- senior scouting, youth scouting, search profiles and
-  youth academy promotion.
-- Competitions -- leagues, cups, group stages, national teams, World Cup,
-  promotion/relegation, season awards and hall of fame.
-- Club operations -- finances, sponsorship, facilities, board objectives,
-  warnings, dismissal, job market and AI hiring.
-- Content -- 15 inbox categories, 9 news categories, player talks, team talks
-  and press conferences.
-- Modding -- .ofm packages, package stacking, world editor, CSV export and the
-  ofm-cli validation/build tool.
-- 11 locales -- cs, de, en, es, fr, it, pt, pt-BR, ru, tr, zh-CN.
-- Web delivery -- one ofm-web process serves the React SPA, /api/v1/* and
-  SQLite-backed saves; /data is the only persistent directory.
+![London FC preparing a 4-4-2 in the tactics editor](docs/product/media/tactics.jpg)
 
-## Architecture
+**Monday, London FC.** Two forwards need service, but pushing both fullbacks up leaves space behind them. Check your players’ condition, choose a formation and decide which risks to take. Follow the match minute by minute or delegate it.
 
-~~~text
-Browser
-  |  same-origin HTTP
-  v
-ofm-web (Axum: static SPA + /api/v1/* + health checks)
-  v
-ofm_app (transport-neutral application layer, AppContext)
-  v
-ofm_core (game loop, turns, competitions, transfers, contracts, finances)
-  |-- engine  (match simulation; deliberately independent of domain)
-  |-- domain  (pure data types)
-  `-- db      (SQLite persistence, 42 migrations)
-~~~
+![Club dashboard and preseason checklist](docs/product/media/home.jpg)
+![Squad selection and player condition](docs/product/media/squad.jpg)
+![Team training schedule](docs/product/media/training.jpg)
 
-The Rust workspace has 8 crates: domain, engine, ofm_core, db, ofm_app,
-ofm_web, ofm-cli and sim-bench. engine never imports domain;
-ofm_core/turn/ is the only bridge.
+**Across a season.** Scout a replacement, negotiate wages and train the squad. Results shape your board review and your next transfer window. Explore leagues, cups, promotion and relegation, or build a new world with the editor and .ofm packages.
 
-## Run it
+![Scout, prepare, play and review the budget](docs/product/media/cycle.svg)
 
-### Docker (recommended)
+## Why Web?
 
-~~~bash
-cp .env.example .env
+![Host once, open a browser and resume a saved career](docs/product/media/web.svg)
+
+- **Skip client installs.** Play from a browser across operating systems. Switch computers and load the same saved career from a reachable server.
+- **Maintain one installation.** Manage updates and backups centrally with Docker. The server stores saves, while each browser keeps its own preferences.
+- **Experiment with the simulation.** HTTP makes tools and external AI experiments easier to build. The game already simulates computer managers. External agents and enterprise simulation are research directions.
+- **Develop independently.** We can evolve the browser experience and deployment model while preserving the football systems that made the original worth playing.
+
+## Kick off locally
+
+Install Docker with Compose and Git. On Linux, give the container user (UID 10001) write access to the data directory before starting.
+
+```sh
+git clone https://github.com/Jambo2018/openfootmanager-web.git
+cd openfootmanager-web
+mkdir -p data
+# Linux
+sudo chown 10001:10001 data
 docker compose up -d --build
 curl --fail http://127.0.0.1:8080/health/ready
-~~~
+```
 
-The container runs as UID/GID 10001:10001, uses a read-only root filesystem,
-drops all Linux capabilities and persists everything under /data.
+Open [the local game](http://127.0.0.1:8080/), start a career and choose a club. The interface starts in Simplified Chinese. Choose 设置 → 语言 for English or another of the 11 supported languages.
 
-### Local development
+**One active career per instance.** All connected browsers share the session. There are no built-in accounts. Compose binds to localhost. For remote play, use HTTPS and authentication at the proxy. Keep a single writer and back up the entire data directory with the service stopped. See the [deployment guide](docs/WEB_DOCKER_DEPLOYMENT.md) (Chinese).
 
-Requirements: Rust 1.97+, Node.js 20+ and pnpm 11.
+## From desktop to browser
 
-~~~bash
-pnpm install --frozen-lockfile
-pnpm run build
-cargo build --manifest-path src-tauri/Cargo.toml -p ofm_web
-OFM_STATIC_DIR=dist OFM_DATA_DIR=./data cargo run --manifest-path src-tauri/Cargo.toml -p ofm_web
-~~~
+![Python origins, Rust desktop rewrite, Web migration and independent repository](docs/product/media/history.svg)
 
-Open http://127.0.0.1:8080.
+OpenFoot Manager began in 2020. The February 2026 rewrite brought Rust, React and Tauri together. Our Web work began in August from [the desktop baseline](https://github.com/openfootmanager/openfootmanager/commit/c88403754b4453a170e93ef8c5586fb537f11ed8). The independent repository followed in December. We reconstructed the Web history from matching snapshots, preserving upstream authorship. See [provenance](NOTICE.md).
 
-### Tests
+**Why maintain a fork?** The [desktop vision at the fork point](https://github.com/openfootmanager/openfootmanager/blob/c88403754b4453a170e93ef8c5586fb537f11ed8/VISION.md) prioritised offline play. Merging this edition wholesale would remove its desktop shell, replace local commands with HTTP and move file access to the server. Supporting both would require separate adapters and tests. Shared fixes to simulation or translations can still be proposed upstream.
 
-~~~bash
-pnpm test
-cargo test --manifest-path src-tauri/Cargo.toml --workspace
-cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
-~~~
+## Under the hood
 
-The Rust suite currently passes (1,412 tests). The frontend suite is still being
-migrated from the legacy Tauri IPC mocks to HTTP mocks; see docs/WEB_ARCHITECTURE.md.
+React sends decisions to an Axum service. Rust advances the world and resolves matches. Each save has its own SQLite database. Explore the [illustrated guide](docs/product/guide.md), [architecture](docs/WEB_ARCHITECTURE.md), [match engine](docs/MATCH_SIMULATION.md) and [game systems](docs/GAME_SYSTEMS.md).
 
-## Configuration
+For researchers, the [football model](docs/football-ontology/README.md) maps objects, decisions and events. The [enterprise simulation study](docs/ontology/README.md) explores applying those ideas beyond football. Both collections are in Chinese.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| OFM_HOST | 0.0.0.0 in the container | Bind address |
-| OFM_PORT | 8080 | Listen port |
-| OFM_DATA_DIR | /data | Saves, packages, portraits, editor projects |
-| OFM_STATIC_DIR | /app/public | Built React assets |
+## Join the project
 
-The OFM_ prefix is retained from upstream for compatibility; it is an internal
-prefix, not a product name.
+Read the [Web vision](VISION.md), [contribution guide](CONTRIBUTING.md) and [site publishing notes](docs/product/README.md). Submit Web changes against master. The develop branch preserves desktop history.
 
-## Status and scope
-
-This fork is web-only. It does not include the Tauri desktop shell, desktop file
-dialogs, or the MCP server that existed in some upstream snapshots. Browser file
-workflows use multipart upload, Blob downloads and controlled asset URLs instead of
-local filesystem paths.
-
-The server is a single-player, single-session application: one active game per
-process, no built-in accounts and no multi-tenant isolation. Put HTTPS and an
-authentication layer in front of it before exposing it to the internet.
-
-## License and attribution
-
-This project is licensed under the GNU General Public License v3.0. See
-LICENSE.md and NOTICE.md.
-
-Upstream copyright: Copyright (C) 2020-2026 Pedrenrique G. Guimarães and contributors.
-Fork modifications: Copyright (C) 2026 Jambo2018.
+Thanks to Pedrenrique G. Guimarães and the OpenFoot Manager contributors (© 2020–2026). Web modifications © 2026 Jambo2018. Distributed under [GNU GPL v3.0](LICENSE.md). See [copyright and changes](NOTICE.md) and [source code](https://github.com/Jambo2018/openfootmanager-web).

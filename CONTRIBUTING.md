@@ -6,60 +6,14 @@
 
 This repository is an independent, web-only fork of OpenFoot Manager. The upstream project is a Tauri desktop application; this fork ships the game as a single self-hosted web container. See NOTICE.md for attribution.
 
-Thank you for taking the time to read this and for showing your interest in supporting the project.
+Use [Web issues](https://github.com/Jambo2018/openfootmanager-web/issues) for browser bugs,
+deployment reports and feature proposals. Include reproduction steps, browser and version.
+Use a synthetic save for examples. Keep personal settings and credentials private.
 
-There are several ways to contribute, whether you are a programmer or just a fan of this type of game. Any meaningful help is appreciated. This game was born from dissatisfaction with market alternatives and was built by a football fan for football fans.
-
-If you do not code, you can still help in many ways:
-
-- Give us a star!
-- Join the Discord server: https://discord.gg/2CXaesaukT
-- Tweet about the project!
-- Refer this project in your project's readme!
-- Tell your friends about us!
-- Share us on Facebook!
-- Donate to the project _(not available yet)_
-- Make a video about it!
-- Play it!
-
-## How to contribute
-
-If you really want to help us directly, thank you very much! We have a few jobs that you might be interested in:
-
-- **Report a problem**
-  You can report bugs or issues you encounter in the game. Open an Issue and follow the steps to report the problem. Please read carefully the bug reporting issue template before submitting a new bug report. Provide as much information as you can to help us track the bug and solve it as fast as we possibly can. If you want to discuss a problem before filing it, you can also join the Discord server: https://discord.gg/2CXaesaukT
-
-- **Propose enhancements**
-  You can also propose new enhancements or improvements to the game. We're considering new ideas every day, and you can propose yours by opening an Issue and following the steps to propose enhancements. Just make sure to check the Issues page for similar ideas before opening up a new Issue. We don't want to flood the page with duplicated issues. Discord is also a good place for early discussion: https://discord.gg/2CXaesaukT
-
-- **Documentation**
-  Do you think we can improve our documentation somehow? You can propose changes to the text, or write useful tutorials or examples on how to do certain things in the game.
-
-- **Translation**
-  Localization contributions are welcome. You can help improve existing translations and add new locales for both the game UI and documentation.
-
-- **Create new content**
-  You can propose and contribute content for the game, such as images, logos, and database improvements. Please open an Issue first so we can align scope and format.
-
-### How work gets scheduled
-
-Before picking something up, it helps to know how work is organised:
-
-1. [**VISION.md**](VISION.md) says what the project is for, what it will never do, and where it is
-   going. Read it first if you are proposing something new — it will tell you whether an idea fits
-   before you write any code.
-2. The [**roadmap index** (#11)](https://github.com/openfootmanager/openfootmanager/issues/11) lists
-   every release and links to its tracking issue.
-3. Each **release tracking issue** holds that release's theme, its goals, its explicit non-goals, and
-   the checklist that has to pass before it ships. This is the best place to look for "what is being
-   worked on right now".
-4. Individual issues carry a **milestone** (the stable release they are due in) and an `area:*`
-   label. Issues labelled `good first issue` are a good entry point, and `release-blocker` marks the
-   ones holding up the next stable cut.
-
-Discussion about something not yet on the roadmap belongs in
-[Discussions](https://github.com/openfootmanager/openfootmanager/discussions) (the `Ideas` category)
-or on Discord.
+Read the [Web vision](VISION.md) before proposing a platform change. For product documentation,
+update both READMEs and follow the [Pages checks](docs/product/README.md). For a fix that
+also applies to the desktop version, isolate the shared logic and follow the upstream project's
+contribution process separately.
 
 ## Submitting code
 
@@ -71,10 +25,10 @@ Once you understand that concept, you're welcome to submit new code.
 
 ### Installing dependencies
 
-This project uses **Rust** for the backend and **Node.js/npm** for the frontend.
+This project uses **Rust** for the backend and **Node.js/pnpm** for the frontend.
 
 1. Ensure you have [Rust](https://www.rust-lang.org/tools/install) installed.
-2. Ensure you have [Node.js](https://nodejs.org/) (v18+) installed.
+2. Ensure you have [Node.js](https://nodejs.org/) (v24 with pnpm 11) installed.
 3. Install Docker Desktop if you want to run the bundled Web service locally.
 
 After cloning the repository, install the frontend dependencies:
